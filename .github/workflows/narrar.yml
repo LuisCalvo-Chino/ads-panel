@@ -5,15 +5,22 @@ on:
     paths: ["trabajos/**/guion.json", "scripts/narrar.py"]
 permissions:
   contents: write
+  id-token: write
 concurrency: narrar
 jobs:
   voz:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/628367177823/locations/global/workloadIdentityPools/github/providers/ads-panel
+          service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
+          token_format: access_token
       - run: python3 scripts/narrar.py
         env:
-          GOOGLE_TTS_API_KEY: ${{ secrets.GOOGLE_TTS_API_KEY }}
+          GCP_TOKEN: ${{ steps.auth.outputs.access_token }}
       - name: Guardar audios
         run: |
           git config user.name "github-actions[bot]"
