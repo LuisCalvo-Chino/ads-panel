@@ -1,0 +1,84 @@
+name: Rehacer pieza rechazada
+# Lo dispara el repo privado cuando Chino rechaza algo en el panel.
+# Claude lee el comentario y las reglas, rehace la pieza y la deja otra vez "pendiente".
+on:
+  repository_dispatch:
+    types: [rehacer]
+  workflow_dispatch:
+    inputs:
+      dia:
+        description: "Día de la cola (AAAA-MM-DD)"
+        required: true
+permissions:
+  contents: read
+  id-token: write
+concurrency: rehacer
+jobs:
+  rehacer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Validar día
+        id: dia
+        env:
+          DIA: ${{ github.event.client_payload.dia || inputs.dia }}
+        run: |
+          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Día inválido"; exit 1; }
+          echo "dia=$DIA" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+      - name: Traer el repo privado
+        uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: main/ChinoPCMasterWebSite
+          token: ${{ secrets.ADS_TOKEN }}
+          path: ads
+      - name: Instalar fuentes y ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji ffmpeg
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Dependencias del video
+        run: cd ads/video && npm install --no-audit --no-fund && npx remotion browser ensure
+      - id: gcp
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/628367177823/locations/global/workloadIdentityPools/github/providers/ads-panel
+          service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
+          token_format: access_token
+      - name: Claude rehace la pieza
+        uses: anthropics/claude-code-action@v1
+        env:
+          GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          DIA: ${{ steps.dia.outputs.dia }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          claude_args: >-
+            --max-turns 80
+            --allowedTools "Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch"
+          prompt: |
+            Eres el generador de contenido de Chino PC Master (servicios IT en Costa Rica).
+            El repo privado está en ./ads. Chino rechazó contenido del día ${{ steps.dia.outputs.dia }} en ads/cola/${{ steps.dia.outputs.dia }}/.
+
+            1. Lee completo ads/reglas/aprendizaje.md y respétalo siempre. Lee también ads/docs/cola.md y ads/plantillas/README.md.
+            2. Lee ads/cola/${{ steps.dia.outputs.dia }}/revision.json. Rehace SOLO las piezas con "estado": "rechazado", aplicando el comentario de Chino. Si se rechazó el anuncio, se rehacen el anuncio y el video.
+            3. Anuncio (carpeta anuncio/): corrige post.json (texto, hashtags, whatsapp) y banner.json (props de la plantilla). Precios SOLO de ads/catalogo/ y solo si "¿Anunciar con precio?" es "Sí". Luego corre: bash ads/herramientas/hacer_banner.sh ads/cola/${{ steps.dia.outputs.dia }}/anuncio
+            4. Video educativo (carpeta educativo/): corrige guion.json (cada línea es un subtítulo; voseo tico; nunca decir "PC" ni la marca; 45 a 55 s) y post.json. Abre con WebFetch cada URL de "fuentes" y confirma que carga y respalda el dato; si no, cámbiala por una oficial que sí. Si cambian datos que se ven en pantalla, ajusta las escenas en ads/video/src/Educativo.tsx. Luego corre: bash ads/herramientas/hacer_video.sh ads/cola/${{ steps.dia.outputs.dia }}/educativo  (la duración que imprime debe quedar entre 45 y 60 s).
+            5. Revisa tu trabajo: extrae 2 o 3 fotogramas del video con ffmpeg y mira los PNG del banner; corrige si algo se ve mal (texto cortado, pegado al borde, encimado).
+            6. En revision.json, para cada pieza rehecha deja: "estado": "pendiente", "comentario": "", "revisado": null, "rechazo_anterior": <el comentario de Chino>, "rehecho": <en una frase, qué cambiaste>.
+            7. No hagas git commit ni push (el flujo lo hace). Nunca publiques en redes ni toques secretos.
+      - name: Guardar en el repo privado
+        working-directory: ads
+        run: |
+          git config user.name "LuisCalvo-Chino"
+          git config user.email "60270712+LuisCalvo-Chino@users.noreply.github.com"
+          git add cola video/src reglas
+          git commit -m "Rehecho: ${{ steps.dia.outputs.dia }} (según el comentario de Chino)" || { echo "sin cambios"; exit 0; }
+          git push
+      - name: Avisar al celular
+        if: success()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || exit 0
+          curl -s -H "Title: Contenido rehecho" -H "Tags: recycle" -d "Ya rehice lo del ${{ steps.dia.outputs.dia }}. Revíselo en ads.chinopcmaster.com" "https://ntfy.sh/$NTFY_TOPIC"
