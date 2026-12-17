@@ -5,13 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Panel de anuncios · Chino PC Master</title>
-<link rel="icon" href="logo-neon.png">
+<link rel="icon" href="icono-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="theme-color" content="#050B14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anuncios CPM">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root { --bg:#050B14; --card:#0B1A2E; --navy:#042863; --petrol:#005271; --cyan:#00ADC4; --neon:#10F8F8; --yellow:#F5B82E; --red:#E8412C; --green:#25D366; --text:#E8F6FB; --muted:#8FB4C2; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Inter, sans-serif; background: radial-gradient(circle at 50% 0%, #0A2450 0%, var(--bg) 60%) fixed; color: var(--text); }
   header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid #12304d; position:sticky; top:0; background:rgba(5,11,20,.92); backdrop-filter: blur(6px); z-index:5; }
-  header img { height:42px; }
+  header img { height:42px; width:auto; align-self:center; object-fit:contain; }
   nav { display:flex; gap:8px; flex-wrap:wrap; }
   button { font: inherit; cursor:pointer; border:0; border-radius:12px; padding:10px 16px; font-weight:700; }
   .b-tab { background:transparent; color:var(--muted); border:1px solid #1d3d5c; }
@@ -35,7 +42,7 @@
   h3 { margin: 0 0 10px; font-size: 18px; color: var(--neon); }
   .dia { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
   .piezas { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-top:14px; }
-  .pieza { background:#08162a; border:1px solid #17375a; border-radius:16px; padding:14px; }
+  .pieza { min-width:0; overflow-wrap:anywhere; background:#08162a; border:1px solid #17375a; border-radius:16px; padding:14px; }
   .medios { display:flex; gap:10px; overflow-x:auto; }
   .medios img, .medios video { max-height: 420px; border-radius: 12px; background:#000; }
   .texto { white-space: pre-wrap; background:#06111f; border-radius:12px; padding:12px; margin-top:10px; font-size:15px; line-height:1.45; }
@@ -52,6 +59,7 @@
   .banner-pausa { background:#3a2e07; border:1px solid var(--yellow); color:var(--yellow); padding:12px 16px; border-radius:14px; margin-bottom:16px; font-weight:700; display:none; }
   a { color: var(--neon); }
   .oculto { display:none !important; }
+  @media (max-width: 600px) { header { flex-direction: column; align-items: stretch; } nav { justify-content: space-between; } nav button { flex: 1; padding: 10px 8px; font-size: 14px; } main { padding: 10px; } .card { padding: 14px; } .piezas { grid-template-columns: minmax(0,1fr); } .pieza { min-width:0; } .medios img, .medios video { max-height: 70vh; max-width: 100%; } }
   #reglas textarea { min-height: 60vh; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
 </style>
 </head>
@@ -333,6 +341,7 @@ async function agregarRegla(texto) {
   await escribir(RUTA_REGLAS, md, 'Panel: nueva regla aprendida');
 }
 
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 iniciar();
 </script>
 </body>
