@@ -1,0 +1,194 @@
+[
+ {
+  "name": "es-US-Chirp-HD-D",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp-HD-F",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp-HD-O",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Achernar",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Achird",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Algenib",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Algieba",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Alnilam",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Aoede",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Autonoe",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Callirrhoe",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Charon",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Despina",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Enceladus",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Erinome",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Fenrir",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Gacrux",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Iapetus",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Kore",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Laomedeia",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Leda",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Orus",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Puck",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Pulcherrima",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Rasalgethi",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Sadachbia",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Sadaltager",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Schedar",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Sulafat",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Umbriel",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Vindemiatrix",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Zephyr",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Chirp3-HD-Zubenelgenubi",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Neural2-A",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Neural2-B",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Neural2-C",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-News-D",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-News-E",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-News-F",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-News-G",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Polyglot-1",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Standard-A",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Standard-B",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Standard-C",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Studio-B",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Wavenet-A",
+  "genero": "FEMALE"
+ },
+ {
+  "name": "es-US-Wavenet-B",
+  "genero": "MALE"
+ },
+ {
+  "name": "es-US-Wavenet-C",
+  "genero": "MALE"
+ }
+]
