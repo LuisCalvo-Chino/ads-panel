@@ -22,6 +22,11 @@ for g in sorted(glob.glob("trabajos/*/guion.json")):
         if os.path.isdir(out):
             continue
         os.makedirs(out)
-        for i, linea in enumerate(d["lineas"]):
-            open(os.path.join(out, f"{i:02d}.mp3"), "wb").write(tts(linea, voz))
+        if d.get("modo") == "continuo":
+            # Todo el guion en una sola lectura: entonación más natural.
+            texto = " ".join(l for l in d["lineas"] if l)
+            open(os.path.join(out, "completo.mp3"), "wb").write(tts(texto, voz))
+        else:
+            for i, linea in enumerate(d["lineas"]):
+                open(os.path.join(out, f"{i:02d}.mp3"), "wb").write(tts(linea, voz))
         print("ok", base, voz)
