@@ -1,0 +1,4 @@
+ok gemini-2.5-flash-tts es-419
+ok gemini-2.5-flash-tts es-MX
+ok gemini-2.5-pro-tts es-419
+ok gemini-2.5-pro-tts es-MX
