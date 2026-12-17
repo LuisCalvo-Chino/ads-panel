@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Panel de anuncios · Chino PC Master</title>
+<link rel="icon" href="logo-neon.png">
+<style>
+  :root { --bg:#050B14; --card:#0B1A2E; --navy:#042863; --petrol:#005271; --cyan:#00ADC4; --neon:#10F8F8; --yellow:#F5B82E; --red:#E8412C; --green:#25D366; --text:#E8F6FB; --muted:#8FB4C2; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Inter, sans-serif; background: radial-gradient(circle at 50% 0%, #0A2450 0%, var(--bg) 60%) fixed; color: var(--text); }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid #12304d; position:sticky; top:0; background:rgba(5,11,20,.92); backdrop-filter: blur(6px); z-index:5; }
+  header img { height:42px; }
+  nav { display:flex; gap:8px; flex-wrap:wrap; }
+  button { font: inherit; cursor:pointer; border:0; border-radius:12px; padding:10px 16px; font-weight:700; }
+  .b-tab { background:transparent; color:var(--muted); border:1px solid #1d3d5c; }
+  .b-tab.on { color:var(--bg); background:var(--neon); border-color:var(--neon); }
+  .b-ok { background:var(--green); color:#04210f; }
+  .b-no { background:var(--red); color:#fff; }
+  .b-sec { background:#16324f; color:var(--text); }
+  .b-pausa { background:var(--yellow); color:#2b1d00; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px; }
+  .card { background: var(--card); border:1px solid #17375a; border-radius:18px; padding:18px; margin-bottom:18px; }
+  .center { min-height: 80vh; display:flex; align-items:center; justify-content:center; }
+  .login { width: 100%; max-width: 420px; text-align:center; }
+  .login img { width: 220px; margin-bottom: 8px; }
+  input, textarea { width:100%; font: inherit; color: var(--text); background:#071426; border:1px solid #1f4568; border-radius:12px; padding:12px 14px; }
+  input:focus, textarea:focus { outline: 2px solid var(--cyan); }
+  .pin { font-size: 28px; letter-spacing: 10px; text-align:center; }
+  label { display:block; text-align:left; color:var(--muted); font-size:14px; margin:14px 0 6px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .err { color: #ff8a7a; min-height: 1.4em; margin-top:10px; }
+  h2 { margin: 0 0 4px; font-size: 22px; }
+  h3 { margin: 0 0 10px; font-size: 18px; color: var(--neon); }
+  .dia { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .piezas { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-top:14px; }
+  .pieza { background:#08162a; border:1px solid #17375a; border-radius:16px; padding:14px; }
+  .medios { display:flex; gap:10px; overflow-x:auto; }
+  .medios img, .medios video { max-height: 420px; border-radius: 12px; background:#000; }
+  .texto { white-space: pre-wrap; background:#06111f; border-radius:12px; padding:12px; margin-top:10px; font-size:15px; line-height:1.45; }
+  .tags { color: var(--cyan); font-size: 14px; margin-top:8px; }
+  .estado { font-weight:800; padding:6px 12px; border-radius:20px; font-size:13px; letter-spacing:1px; text-transform:uppercase; }
+  .e-pendiente { background:#3a2e07; color:var(--yellow); }
+  .e-aprobado { background:#0b3a1f; color:var(--green); }
+  .e-rechazado { background:#3d1009; color:#ff8a7a; }
+  .acciones { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .rechazo { margin-top:10px; display:none; }
+  .rechazo.on { display:block; }
+  .check { display:flex; gap:8px; align-items:center; margin:8px 0; color:var(--muted); font-size:14px; }
+  .check input { width:auto; }
+  .banner-pausa { background:#3a2e07; border:1px solid var(--yellow); color:var(--yellow); padding:12px 16px; border-radius:14px; margin-bottom:16px; font-weight:700; display:none; }
+  a { color: var(--neon); }
+  .oculto { display:none !important; }
+  #reglas textarea { min-height: 60vh; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<!-- Configuración inicial: guardar el token cifrado con un PIN -->
+<section id="v-config" class="center oculto">
+  <div class="card login">
+    <img src="logo-neon.png" alt="Chino PC Master">
+    <h2>Configurar este dispositivo</h2>
+    <p class="muted">Pegue el token de GitHub (solo acceso al repo privado de anuncios) y elija un PIN. El token se guarda cifrado en este dispositivo y nunca sale de aquí.</p>
+    <label for="c-token">Token de GitHub</label>
+    <input id="c-token" type="password" autocomplete="off" placeholder="github_pat_...">
+    <label for="c-pin">PIN (6 a 12 números)</label>
+    <input id="c-pin" class="pin" type="password" inputmode="numeric" autocomplete="off">
+    <label for="c-pin2">Repita el PIN</label>
+    <input id="c-pin2" class="pin" type="password" inputmode="numeric" autocomplete="off">
+    <p class="err" id="c-err"></p>
+    <button class="b-ok" id="c-guardar" style="width:100%">Guardar y entrar</button>
+  </div>
+</section>
+
+<!-- Desbloqueo con PIN -->
+<section id="v-pin" class="center oculto">
+  <div class="card login">
+    <img src="logo-neon.png" alt="Chino PC Master">
+    <h2>Panel de anuncios</h2>
+    <p class="muted">Escriba su PIN para entrar.</p>
+    <input id="p-pin" class="pin" type="password" inputmode="numeric" autocomplete="off">
+    <p class="err" id="p-err"></p>
+    <button class="b-ok" id="p-entrar" style="width:100%">Entrar</button>
+    <p class="muted" style="margin-top:18px"><a href="#" id="p-reset">Olvidé el PIN / cambiar token</a></p>
+  </div>
+</section>
+
+<!-- Panel -->
+<section id="v-panel" class="oculto">
+  <header>
+    <img src="logo-neon.png" alt="Chino PC Master">
+    <nav>
+      <button class="b-tab on" data-tab="cola">Por revisar</button>
+      <button class="b-tab" data-tab="reglas">Reglas aprendidas</button>
+      <button class="b-pausa" id="b-pausa">Pausar</button>
+      <button class="b-sec" id="b-salir">Bloquear</button>
+    </nav>
+  </header>
+  <main>
+    <div class="banner-pausa" id="aviso-pausa">⏸ Publicaciones en pausa. No se publicará nada hasta que reanude.</div>
+    <div id="cola"><p class="muted">Cargando…</p></div>
+    <div id="reglas" class="oculto card">
+      <h3>Reglas aprendidas</h3>
+      <p class="muted">Todo lo que está aquí se respeta siempre al generar anuncios y videos. Puede editarlo y guardar.</p>
+      <textarea id="r-texto"></textarea>
+      <div class="acciones"><button class="b-ok" id="r-guardar">Guardar reglas</button><span class="muted" id="r-msg"></span></div>
+    </div>
+  </main>
+</section>
+
+<script>
+'use strict';
+const OWNER = 'LuisCalvo-Chino', REPO = 'chino-pc-master-ads', RAMA = 'main/ChinoPCMasterWebSite';
+const API = `https://api.github.com/repos/${OWNER}/${REPO}/contents/`;
+const BLOQUEO_MS = 10 * 60 * 1000, MAX_INTENTOS = 5, ITER = 310000;
+const LS = 'cpm-panel-v1';
+let TOKEN = null, ultimoUso = Date.now();
+const $ = (id) => document.getElementById(id);
+const vista = (id) => ['v-config', 'v-pin', 'v-panel'].forEach((v) => $(v).classList.toggle('oculto', v !== id));
+
+// ---------- Cifrado del token (PBKDF2 + AES-GCM) ----------
+const b64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function clave(pin, sal) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({name: 'PBKDF2', salt: sal, iterations: ITER, hash: 'SHA-256'}, base, {name: 'AES-GCM', length: 256}, false, ['encrypt', 'decrypt']);
+}
+async function cifrar(token, pin) {
+  const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({name: 'AES-GCM', iv}, await clave(pin, sal), new TextEncoder().encode(token));
+  return {sal: b64(sal), iv: b64(iv), ct: b64(ct), intentos: 0};
+}
+async function descifrar(g, pin) {
+  const pt = await crypto.subtle.decrypt({name: 'AES-GCM', iv: unb64(g.iv)}, await clave(pin, unb64(g.sal)), unb64(g.ct));
+  return new TextDecoder().decode(pt);
+}
+const guardado = () => JSON.parse(localStorage.getItem(LS) || 'null');
+
+// ---------- GitHub ----------
+const ruta = (p) => API + p.split('/').map(encodeURIComponent).join('/') + '?ref=' + encodeURIComponent(RAMA);
+async function gh(p, opts = {}) {
+  const r = await fetch(opts.method === 'PUT' ? API + p.split('/').map(encodeURIComponent).join('/') : ruta(p), {
+    ...opts, headers: {Authorization: 'Bearer ' + TOKEN, Accept: opts.raw ? 'application/vnd.github.raw' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {})},
+  });
+  if (r.status === 404 && !opts.method) return null;
+  if (!r.ok) throw new Error(`GitHub respondió ${r.status}`);
+  return opts.raw ? (opts.blob ? r.blob() : r.text()) : r.json();
+}
+const utf8b64 = (s) => { const b = new TextEncoder().encode(s); let t = ''; b.forEach((x) => t += String.fromCharCode(x)); return btoa(t); };
+async function leerJSON(p) { const t = await gh(p, {raw: true}); return t == null ? null : JSON.parse(t); }
+async function escribir(p, contenido, mensaje) {
+  const meta = await gh(p);
+  const body = {message: mensaje, content: utf8b64(contenido), branch: RAMA};
+  if (meta && meta.sha) body.sha = meta.sha;
+  return gh(p, {method: 'PUT', body: JSON.stringify(body)});
+}
+async function medio(p) { const b = await gh(p, {raw: true, blob: true}); return b ? URL.createObjectURL(b) : null; }
+
+// ---------- Inicio ----------
+function iniciar() { guardado() ? (vista('v-pin'), $('p-pin').focus()) : vista('v-config'); }
+
+$('c-guardar').onclick = async () => {
+  const t = $('c-token').value.trim(), p1 = $('c-pin').value, p2 = $('c-pin2').value;
+  if (!/^github_pat_|^ghp_/.test(t)) return ($('c-err').textContent = 'Ese no parece un token de GitHub.');
+  if (!/^\d{6,12}$/.test(p1)) return ($('c-err').textContent = 'El PIN debe tener de 6 a 12 números.');
+  if (p1 !== p2) return ($('c-err').textContent = 'Los PIN no coinciden.');
+  $('c-err').textContent = 'Comprobando…';
+  TOKEN = t;
+  try { if (!(await gh('reglas/aprendizaje.md'))) throw new Error('sin acceso'); }
+  catch (e) { TOKEN = null; return ($('c-err').textContent = 'El token no tiene acceso al repo de anuncios.'); }
+  localStorage.setItem(LS, JSON.stringify(await cifrar(t, p1)));
+  $('c-token').value = $('c-pin').value = $('c-pin2').value = '';
+  entrar();
+};
+
+$('p-entrar').onclick = async () => {
+  const g = guardado();
+  try {
+    TOKEN = await descifrar(g, $('p-pin').value);
+    g.intentos = 0; localStorage.setItem(LS, JSON.stringify(g));
+    $('p-pin').value = ''; $('p-err').textContent = '';
+    entrar();
+  } catch (e) {
+    g.intentos = (g.intentos || 0) + 1;
+    if (g.intentos >= MAX_INTENTOS) { localStorage.removeItem(LS); alertaReset(); return; }
+    localStorage.setItem(LS, JSON.stringify(g));
+    $('p-err').textContent = `PIN incorrecto. Le quedan ${MAX_INTENTOS - g.intentos} intentos.`;
+  }
+};
+$('p-pin').addEventListener('keydown', (e) => e.key === 'Enter' && $('p-entrar').click());
+$('p-reset').onclick = (e) => { e.preventDefault(); if (confirm('Esto borra el token guardado en este dispositivo. Tendrá que pegarlo de nuevo. ¿Seguir?')) { localStorage.removeItem(LS); vista('v-config'); } };
+function alertaReset() { $('c-err').textContent = 'Demasiados intentos: por seguridad se borró el token. Configúrelo de nuevo.'; vista('v-config'); }
+
+function bloquear() { TOKEN = null; document.querySelectorAll('[data-blob]').forEach((el) => URL.revokeObjectURL(el.src)); $('cola').innerHTML = ''; vista('v-pin'); }
+$('b-salir').onclick = bloquear;
+['click', 'keydown', 'touchstart', 'scroll'].forEach((ev) => addEventListener(ev, () => (ultimoUso = Date.now()), {passive: true}));
+setInterval(() => { if (TOKEN && Date.now() - ultimoUso > BLOQUEO_MS) bloquear(); }, 15000);
+
+document.querySelectorAll('.b-tab').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.b-tab').forEach((x) => x.classList.toggle('on', x === b));
+  $('cola').classList.toggle('oculto', b.dataset.tab !== 'cola');
+  $('reglas').classList.toggle('oculto', b.dataset.tab !== 'reglas');
+  if (b.dataset.tab === 'reglas') cargarReglas();
+});
+
+async function entrar() { vista('v-panel'); ultimoUso = Date.now(); cargarPausa(); cargarCola(); }
+
+// ---------- Pausa ----------
+let PAUSA = {pausado: false};
+async function cargarPausa() {
+  PAUSA = (await leerJSON('control/pausa.json')) || {pausado: false};
+  $('b-pausa').textContent = PAUSA.pausado ? 'Reanudar' : 'Pausar';
+  $('aviso-pausa').style.display = PAUSA.pausado ? 'block' : 'none';
+}
+$('b-pausa').onclick = async () => {
+  const nuevo = !PAUSA.pausado;
+  if (!confirm(nuevo ? '¿Pausar todas las publicaciones?' : '¿Reanudar las publicaciones?')) return;
+  const p = {pausado: nuevo, desde: nuevo ? new Date().toISOString() : null, nota: ''};
+  await escribir('control/pausa.json', JSON.stringify(p, null, 2) + '\n', nuevo ? 'Panel: pausar publicaciones' : 'Panel: reanudar publicaciones');
+  cargarPausa();
+};
+
+// ---------- Cola ----------
+const HORAS = {anuncio: 'Facebook 9:50 a.m. · Instagram 7:50 p.m.', educativo: 'Facebook 9:00 a.m. · Instagram 7:00 p.m.'};
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fechaLarga = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-CR', {weekday: 'long', day: 'numeric', month: 'long'});
+
+async function cargarCola() {
+  const cont = $('cola');
+  cont.innerHTML = '<p class="muted">Cargando…</p>';
+  try {
+    const lista = (await gh('cola')) || [];
+    const dias = lista.filter((x) => x.type === 'dir').map((x) => x.name).sort();
+    if (!dias.length) { cont.innerHTML = '<div class="card"><h2>Todo al día</h2><p class="muted">No hay publicaciones esperando revisión.</p></div>'; return; }
+    cont.innerHTML = '';
+    for (const d of dias) cont.appendChild(await tarjetaDia(d));
+  } catch (e) { cont.innerHTML = `<div class="card"><p class="err">No se pudo cargar la cola: ${esc(e.message)}</p></div>`; }
+}
+
+async function tarjetaDia(dia) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const rev = (await leerJSON(`cola/${dia}/revision.json`)) || {anuncio: {estado: 'pendiente'}, educativo: {estado: 'pendiente'}};
+  card.innerHTML = `<div class="dia"><div><h2>${esc(fechaLarga(dia))}</h2><span class="muted">${esc(dia)}</span></div></div><div class="piezas"></div>`;
+  const piezas = card.querySelector('.piezas');
+  for (const tipo of ['educativo', 'anuncio']) {
+    const post = await leerJSON(`cola/${dia}/${tipo}/post.json`);
+    if (post) piezas.appendChild(await tarjetaPieza(dia, tipo, post, rev));
+  }
+  return card;
+}
+
+async function tarjetaPieza(dia, tipo, post, rev) {
+  const r = rev[tipo] || {estado: 'pendiente'};
+  const el = document.createElement('div');
+  el.className = 'pieza';
+  const hashtags = (post.hashtags || []).join(' ');
+  el.innerHTML = `
+    <div class="dia"><h3>${tipo === 'anuncio' ? 'Anuncio' : 'Video educativo'}</h3><span class="estado e-${esc(r.estado)}">${esc(r.estado)}</span></div>
+    <div class="muted">${HORAS[tipo]}${post.servicio ? ' · ' + esc(post.servicio) : ''}${post.tema ? ' · ' + esc(post.tema) : ''}</div>
+    <div class="medios" style="margin-top:10px"><span class="muted">Cargando imagen/video…</span></div>
+    <div class="texto">${esc(post.texto)}</div>
+    <div class="tags">${esc(hashtags)}</div>
+    ${post.whatsapp ? `<div class="muted" style="margin-top:8px">WhatsApp: <a href="${esc(post.whatsapp)}" target="_blank" rel="noopener">probar enlace</a></div>` : ''}
+    ${(post.fuentes || []).length ? `<div class="muted" style="margin-top:8px">Fuentes: ${post.fuentes.map((f, i) => `<a href="${esc(f)}" target="_blank" rel="noopener">[${i + 1}]</a>`).join(' ')}</div>` : ''}
+    ${r.comentario ? `<div class="muted" style="margin-top:8px">Comentario: ${esc(r.comentario)}</div>` : ''}
+    <div class="acciones">
+      <button class="b-ok">Aprobar</button>
+      <button class="b-no">Rechazar</button>
+    </div>
+    <div class="rechazo">
+      <label>¿Qué hay que cambiar?</label>
+      <textarea rows="3" placeholder="Ej.: el precio no va, use otra foto, el título es muy largo…"></textarea>
+      <label class="check"><input type="checkbox"> Guardar como regla para siempre</label>
+      ${tipo === 'anuncio' ? '<p class="muted">Al rechazar el anuncio se rehacen el anuncio y el video.</p>' : ''}
+      <button class="b-no">Enviar rechazo</button>
+    </div>`;
+  // Medios
+  const medios = el.querySelector('.medios');
+  const archivos = tipo === 'anuncio' ? ['banner-feed.png', 'banner-historia.png'] : ['video.mp4'];
+  medios.innerHTML = '';
+  for (const a of archivos) {
+    const url = await medio(`cola/${dia}/${tipo}/${a}`).catch(() => null);
+    if (!url) continue;
+    const m = document.createElement(a.endsWith('.mp4') ? 'video' : 'img');
+    m.src = url; m.dataset.blob = '1';
+    if (m.tagName === 'VIDEO') { m.controls = true; m.playsInline = true; }
+    medios.appendChild(m);
+  }
+  if (!medios.children.length) medios.innerHTML = '<span class="muted">Sin archivos todavía.</span>';
+  // Acciones
+  const [bOk, bNo] = el.querySelectorAll('.acciones button');
+  const caja = el.querySelector('.rechazo');
+  bOk.onclick = () => guardarRevision(dia, tipo, 'aprobado', '', false, el);
+  bNo.onclick = () => caja.classList.toggle('on');
+  caja.querySelector('button').onclick = () => {
+    const txt = caja.querySelector('textarea').value.trim();
+    if (!txt) return alert('Escriba qué hay que cambiar, así el próximo sale bien.');
+    guardarRevision(dia, tipo, 'rechazado', txt, caja.querySelector('input').checked, el);
+  };
+  return el;
+}
+
+async function guardarRevision(dia, tipo, estado, comentario, regla, el) {
+  el.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  try {
+    const p = `cola/${dia}/revision.json`;
+    const rev = (await leerJSON(p)) || {};
+    rev[tipo] = {estado, comentario, revisado: new Date().toISOString()};
+    if (tipo === 'anuncio' && estado === 'rechazado') rev.educativo = {estado: 'rechazado', comentario: 'Se rehace junto con el anuncio rechazado.', revisado: new Date().toISOString()};
+    await escribir(p, JSON.stringify(rev, null, 2) + '\n', `Panel: ${tipo} ${dia} ${estado}`);
+    if (regla && comentario) await agregarRegla(comentario);
+    cargarCola();
+  } catch (e) { alert('No se pudo guardar: ' + e.message); el.querySelectorAll('button').forEach((b) => (b.disabled = false)); }
+}
+
+// ---------- Reglas ----------
+const RUTA_REGLAS = 'reglas/aprendizaje.md';
+async function cargarReglas() { $('r-msg').textContent = ''; $('r-texto').value = (await gh(RUTA_REGLAS, {raw: true})) || ''; }
+$('r-guardar').onclick = async () => {
+  $('r-msg').textContent = 'Guardando…';
+  try { await escribir(RUTA_REGLAS, $('r-texto').value, 'Panel: editar reglas aprendidas'); $('r-msg').textContent = 'Guardado ✓'; }
+  catch (e) { $('r-msg').textContent = 'Error: ' + e.message; }
+};
+async function agregarRegla(texto) {
+  let md = (await gh(RUTA_REGLAS, {raw: true})) || '# Aprendizaje\n';
+  const titulo = '## Correcciones desde el panel';
+  if (!md.includes(titulo)) md = md.trimEnd() + `\n\n${titulo}\n`;
+  md = md.trimEnd() + `\n- (${new Date().toLocaleDateString('es-CR')}) ${texto.replace(/\n+/g, ' ')}\n`;
+  await escribir(RUTA_REGLAS, md, 'Panel: nueva regla aprendida');
+}
+
+iniciar();
+</script>
+</body>
+</html>
