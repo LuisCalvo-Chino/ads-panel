@@ -1,6 +1,6 @@
 """Prueba Gemini-TTS (Cloud Text-to-Speech) con la voz Achernar y un prompt de estilo."""
 import base64, json, os, urllib.request, urllib.error
-KEY = os.environ["GOOGLE_TTS_API_KEY"]
+TOKEN = os.environ["GCP_TOKEN"]; PROJ = "chino-pc-master-ads"
 OUT = "muestras-voz/gemini"; os.makedirs(OUT, exist_ok=True)
 TEXTO = json.load(open("trabajos/prueba-mantenimiento-v4/guion.json"))["lineas"]
 TEXTO = " ".join(TEXTO)
@@ -15,13 +15,13 @@ for modelo in ["gemini-2.5-flash-tts", "gemini-2.5-pro-tts"]:
                 "audioConfig": {"audioEncoding": "MP3"}}
         req = urllib.request.Request("https://texttospeech.googleapis.com/v1/text:synthesize",
                                      data=json.dumps(body).encode(),
-                                     headers={"X-Goog-Api-Key": KEY, "Content-Type": "application/json"})
+                                     headers={"Authorization": "Bearer " + TOKEN, "x-goog-user-project": PROJ, "Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=180) as r:
                 audio = base64.b64decode(json.load(r)["audioContent"])
             open(f"{OUT}/{modelo}-{lang}.mp3", "wb").write(audio)
             log.append(f"ok {modelo} {lang}")
         except urllib.error.HTTPError as e:
-            log.append(f"error {modelo} {lang} {e.code}: {e.read().decode()[:600]}")
+            log.append(f"error {modelo} {lang} {e.code}: {e.read().decode()[:300]}")
 open(f"{OUT}/resultado.txt", "w").write("\n".join(log))
 print("\n".join(log))
