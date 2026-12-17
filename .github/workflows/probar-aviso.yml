@@ -1,0 +1,16 @@
+name: Probar aviso al celular
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/probar-aviso.yml"]
+jobs:
+  aviso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || { echo "Falta el secreto NTFY_TOPIC"; exit 1; }
+          curl -sf -H "Title: Prueba del sistema de anuncios" -H "Tags: white_check_mark" -H "Click: https://ads.chinopcmaster.com" \
+            -d "¡Hola Chino! Así le van a llegar los avisos cuando haya algo para revisar." "https://ntfy.sh/$NTFY_TOPIC"
