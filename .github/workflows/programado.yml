@@ -1,0 +1,55 @@
+name: Horario de publicación
+# Arranca unos 20 minutos antes de cada hora de publicación (hora de Costa Rica, UTC-6),
+# espera la hora exacta y deja una orden en ordenes/ que dispara "Publicar en Facebook e Instagram".
+#   9:00 a.m.  educativo → Facebook
+#   9:50 a.m.  anuncio   → Facebook
+#   7:00 p.m.  educativo → Instagram (feed) + historias (marca y personal)
+#   7:50 p.m.  anuncio   → Instagram (feed) + historias (marca y personal), y el día pasa al historial
+on:
+  schedule:
+    - cron: "37 14 * * *"
+    - cron: "27 15 * * *"
+    - cron: "37 0 * * *"
+    - cron: "27 1 * * *"
+  workflow_dispatch:
+    inputs:
+      turno:
+        description: "fb-educativo | fb-anuncio | ig-educativo | ig-anuncio"
+        required: true
+permissions:
+  contents: read
+concurrency: programado
+jobs:
+  orden:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.ADS_TOKEN }}
+      - name: Esperar la hora y dejar la orden
+        env:
+          TURNO: ${{ inputs.turno }}
+          CRON: ${{ github.event.schedule }}
+        run: |
+          export TZ=America/Costa_Rica
+          case "${TURNO:-$CRON}" in
+            fb-educativo|"37 14 * * *") T=fb-educativo; HORA="09:00"; PIEZA=educativo; REDES=facebook; MOVER=false ;;
+            fb-anuncio|"27 15 * * *")   T=fb-anuncio;   HORA="09:50"; PIEZA=anuncio;   REDES=facebook; MOVER=false ;;
+            ig-educativo|"37 0 * * *")  T=ig-educativo; HORA="19:00"; PIEZA=educativo; REDES=instagram,historia_marca,historia_personal; MOVER=false ;;
+            ig-anuncio|"27 1 * * *")    T=ig-anuncio;   HORA="19:50"; PIEZA=anuncio;   REDES=instagram,historia_marca,historia_personal; MOVER=true ;;
+            *) echo "Turno desconocido"; exit 1 ;;
+          esac
+          DIA=$(date +%F)   # día en Costa Rica
+          OBJ=$(date -d "$DIA $HORA" +%s); AHORA=$(date +%s)
+          if [ -n "$TURNO" ]; then echo "Manual: sin espera"
+          elif [ $AHORA -lt $OBJ ]; then echo "Esperando hasta $HORA ($((OBJ-AHORA)) s)"; sleep $((OBJ-AHORA))
+          elif [ $((AHORA-OBJ)) -gt 7200 ]; then echo "GitHub arrancó con más de 2 h de atraso; se publica igual"; fi
+          if [ ! -d "ordenes" ]; then mkdir ordenes; fi
+          F=ordenes/$DIA-$T.json
+          [ -f "$F" ] && { echo "Ya existe la orden $F"; exit 0; }
+          jq -n --arg d "$DIA" --arg p "$PIEZA" --arg r "$REDES" --argjson m $MOVER '{dia:$d, piezas:$p, redes:$r, mover:$m, turno:"'$T'"}' > "$F"
+          git config user.name "Robot anuncios"; git config user.email "robot@users.noreply.github.com"
+          git add "$F" && git commit -qm "Orden: $T $DIA"
+          for i in 1 2 3 4; do git pull -q --rebase && git push -q && break; sleep 5; done
+          echo "Orden $F enviada a las $(date +%H:%M)"
