@@ -30,6 +30,10 @@ jobs:
           token: ${{ secrets.ADS_TOKEN }}
           path: ads
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji ffmpeg
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-small-v1
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -47,8 +51,9 @@ jobs:
           P: ${{ steps.p.outputs.p }}
         run: |
           cd ads
+          bash herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads $P cola/$P  # trae la voz guardada (no se graba de nuevo)
           bash herramientas/hacer_video.sh cola/$P/educativo
           bash herramientas/hacer_banner.sh cola/$P/anuncio
-          rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo /tmp/sube/anuncio && cp cola/$P/educativo/video.mp4 /tmp/sube/educativo/
+          rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo /tmp/sube/anuncio && cp cola/$P/educativo/video.mp4 cola/$P/educativo/voz-*.mp3 /tmp/sube/educativo/
           cp cola/$P/anuncio/banner-*.png /tmp/sube/anuncio/
           bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/sube $P
