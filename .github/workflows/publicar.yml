@@ -5,7 +5,7 @@ name: Publicar en Facebook e Instagram
 # Nunca publica: con la pausa activa, piezas rechazadas o posts de prueba.
 on:
   push:
-    paths: ["ordenes/*.json"]
+    paths: ["ordenes/*.json", "!ordenes/generar-*.json"]
   workflow_dispatch:
     inputs:
       dia: {description: "Día (AAAA-MM-DD)", required: true}
