@@ -24,6 +24,10 @@ jobs:
         with:
           token: ${{ secrets.ADS_TOKEN }}
           fetch-depth: 2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests pillow
       - name: Traer el repo privado
         uses: actions/checkout@v4
         with:
@@ -73,9 +77,12 @@ jobs:
         run: |
           C=priv/cola/$DIA; M=docs/media/$DIA
           mkdir -p $M
-          [ -f $C/educativo/video.mp4 ] && cp $C/educativo/video.mp4 $M/educativo.mp4
-          [ -f $C/anuncio/banner-feed.png ] && convert $C/anuncio/banner-feed.png -background white -flatten -quality 92 $M/anuncio-feed.jpg
-          [ -f $C/anuncio/banner-historia.png ] && convert $C/anuncio/banner-historia.png -background white -flatten -quality 92 $M/anuncio-historia.jpg
+          if [ -f $C/educativo/video.mp4 ]; then cp $C/educativo/video.mp4 $M/educativo.mp4; fi
+          for n in feed historia; do
+            if [ -f $C/anuncio/banner-$n.png ]; then
+              python3 -c "import sys;from PIL import Image;Image.open(sys.argv[1]).convert('RGB').save(sys.argv[2],quality=92)" $C/anuncio/banner-$n.png $M/anuncio-$n.jpg
+            fi
+          done
           git config user.name "Robot anuncios"; git config user.email "robot@users.noreply.github.com"
           git add $M
           if ! git diff --cached --quiet; then
@@ -99,7 +106,6 @@ jobs:
           META_TOKEN: ${{ secrets.META_TOKEN }}
           DIA: ${{ steps.orden.outputs.dia }}
         run: |
-          pip install -q requests
           set +e
           python3 scripts/publicar.py priv/cola/$DIA $DIA ${{ steps.orden.outputs.piezas }} ${{ steps.orden.outputs.redes }} ${{ steps.media.outputs.base }}
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
