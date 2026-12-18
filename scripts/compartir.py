@@ -38,6 +38,11 @@ cab = {
 params = {"message": texto}
 
 datos = b""
+if os.environ.get("VIDEO_URL"):
+    # ntfy.sh gratis no acepta adjuntos grandes: el video va por enlace (el celular lo descarga de ahí)
+    cab["Attach"] = os.environ["VIDEO_URL"]
+    cab["Filename"] = "ChinoPCMaster.mp4"
+    video = None
 if video:
     if os.path.getsize(video) > LIMITE:
         chico = os.path.join(tempfile.mkdtemp(), "video.mp4")

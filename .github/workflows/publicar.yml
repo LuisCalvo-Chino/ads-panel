@@ -171,4 +171,5 @@ jobs:
           [ -f /tmp/compartir/publicado.json ] && [ -f /tmp/compartir/post.json ] || exit 0
           jq -e '[to_entries[] | select((.key | startswith("educativo")) and (.value.id != null))] | length > 0' /tmp/compartir/publicado.json > /dev/null || { echo "El video no salió; no hay nada que compartir"; exit 0; }
           sleep 300
-          python3 scripts/compartir.py /tmp/compartir/post.json /tmp/compartir/publicado.json /tmp/compartir/video.mp4
+          S=$(pwd)/scripts/compartir.sh; cd priv
+          bash $S /tmp/compartir/post.json /tmp/compartir/publicado.json /tmp/compartir/video.mp4 $P

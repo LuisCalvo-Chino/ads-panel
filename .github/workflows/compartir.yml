@@ -6,7 +6,7 @@ on:
   push:
     paths: ["ordenes/compartir-*.json"]
 permissions:
-  contents: read
+  contents: read  # escribe con ADS_TOKEN
 jobs:
   compartir:
     runs-on: ubuntu-latest
@@ -38,5 +38,6 @@ jobs:
           # Desde priv/: ahí git usa ADS_TOKEN (en la raíz, el token del repo público no ve el privado)
           (cd priv && bash herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads compartir/$P /tmp/c) || true
           V=$(find /tmp/c -name '*.mp4' | head -1)
-          python3 scripts/compartir.py priv/historial/educativos/$P.json - "$V"
+          S=$(pwd)/scripts/compartir.sh
+          (cd priv && bash $S historial/educativos/$P.json - "$V" $P)
           [ -n "$V" ] && (cd priv && bash herramientas/media.sh borrar LuisCalvo-Chino/chino-pc-master-ads compartir/$P) || true
