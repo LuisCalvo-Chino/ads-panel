@@ -1,0 +1,52 @@
+name: Volver a renderizar un video
+# Rehace solo el video de una publicación con su guion actual (sin Claude), por ejemplo
+# después de un cambio en la plantilla. Orden: ordenes/video-<publicación>.json {"publicacion": "AAAA-MM-DD-am"}
+on:
+  push:
+    paths: ["ordenes/video-*.json"]
+permissions:
+  contents: read
+  id-token: write
+concurrency: rehacer
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Leer la orden
+        id: p
+        run: |
+          F=$(git diff --name-only HEAD~1 HEAD -- 'ordenes/video-*.json' | tail -1)
+          P=$(jq -r .publicacion "$F")
+          [[ "$P" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida"; exit 1; }
+          echo "p=$P" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: main/ChinoPCMasterWebSite
+          token: ${{ secrets.ADS_TOKEN }}
+          path: ads
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji ffmpeg
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: cd ads/video && npm install --no-audit --no-fund && npx remotion browser ensure
+      - id: gcp
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/628367177823/locations/global/workloadIdentityPools/github/providers/ads-panel
+          service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
+          token_format: access_token
+      - name: Renderizar y guardar
+        env:
+          GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+          P: ${{ steps.p.outputs.p }}
+        run: |
+          cd ads
+          bash herramientas/hacer_video.sh cola/$P/educativo
+          rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo && cp cola/$P/educativo/video.mp4 /tmp/sube/educativo/
+          bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/sube $P

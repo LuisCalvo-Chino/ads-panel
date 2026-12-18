@@ -1,10 +1,11 @@
-name: Generar contenido del día siguiente
-# Cada noche (7:40 p.m. hora de Costa Rica) Claude crea el anuncio y el video educativo
-# del día siguiente y los deja en cola/ como "pendiente" para que Chino los revise.
-# También se puede pedir con una orden ordenes/generar-AAAA-MM-DD.json {"dia": "AAAA-MM-DD"}.
+name: Generar la siguiente publicación
+# Claude crea una publicación (video educativo + anuncio) y la deja en cola/ como "pendiente".
+# Normalmente la pide "Publicar" apenas termina de publicar la anterior (am → pm → am del día siguiente).
+# Respaldo: cada noche a las 8:40 p.m. (hora de Costa Rica) genera la siguiente que falte.
+# También con una orden ordenes/generar-<publicación>.json {"publicacion": "AAAA-MM-DD-am"}.
 on:
   schedule:
-    - cron: "40 1 * * *"
+    - cron: "40 2 * * *"
   push:
     paths: ["ordenes/generar-*.json"]
   repository_dispatch:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       dia:
-        description: "Día a generar (AAAA-MM-DD). Vacío = mañana"
+        description: "Publicación a generar (AAAA-MM-DD-am o -pm). Vacío = la siguiente que falte"
         required: false
 permissions:
   contents: read
@@ -32,27 +33,17 @@ jobs:
           GH_TOKEN: ${{ secrets.ADS_TOKEN }}
         run: |
           F=$(git diff --name-only HEAD~1 HEAD -- 'ordenes/generar-*.json' | tail -1)
-          DIA=$(jq -r .dia "$F")
-          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Día inválido"; exit 1; }
+          DIA=$(jq -r '.publicacion // .dia' "$F")
+          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida"; exit 1; }
           curl -sf -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/${{ github.repository }}/dispatches \
-            -d "{\"event_type\":\"generar\",\"client_payload\":{\"dia\":\"$DIA\"}}"
-          echo "Pedido generar $DIA"
+            -d "{\"event_type\":\"generar\",\"client_payload\":{\"publicacion\":\"$DIA\"}}"
+          echo "Pedida $DIA"
   generar:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - name: Elegir el día
-        id: dia
-        env:
-          I_DIA: ${{ inputs.dia || github.event.client_payload.dia }}
-        run: |
-          DIA="$I_DIA"
-          [ -n "$DIA" ] || DIA=$(TZ=America/Costa_Rica date -d tomorrow +%F)
-          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Día inválido"; exit 1; }
-          echo "dia=$DIA" >> "$GITHUB_OUTPUT"
-          echo "Generando $DIA"
       - name: Traer el repo privado
         uses: actions/checkout@v4
         with:
@@ -60,11 +51,29 @@ jobs:
           ref: main/ChinoPCMasterWebSite
           token: ${{ secrets.ADS_TOKEN }}
           path: ads
+      - name: Elegir la publicación
+        id: dia
+        env:
+          I_DIA: ${{ inputs.dia || github.event.client_payload.publicacion }}
+        run: |
+          export TZ=America/Costa_Rica
+          hay() { [ -d "ads/cola/$1" ] || [ -f "ads/historial/anuncios/$1.json" ]; }
+          DIA="$I_DIA"
+          if [ -z "$DIA" ]; then
+            HOY=$(date +%F); MAN=$(date -d tomorrow +%F)
+            CAND="$MAN-am $MAN-pm"; [ "$(date +%H)" -lt 18 ] && CAND="$HOY-pm $CAND"
+            for c in $CAND; do hay $c || { DIA=$c; break; }; done
+          fi
+          [ -n "$DIA" ] || { echo "No falta ninguna publicación próxima"; echo "dia=" >> "$GITHUB_OUTPUT"; exit 0; }
+          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida: $DIA"; exit 1; }
+          echo "dia=$DIA" >> "$GITHUB_OUTPUT"
+          echo "Generando $DIA"
       - name: ¿Ya existe?
         id: existe
         run: |
-          if [ -d "ads/cola/${{ steps.dia.outputs.dia }}" ] || [ -d "ads/historial/dias/${{ steps.dia.outputs.dia }}" ]; then
-            echo "Ya hay contenido para ese día; no se sobrescribe."; echo "si=1" >> "$GITHUB_OUTPUT"
+          D="${{ steps.dia.outputs.dia }}"
+          if [ -z "$D" ] || [ -d "ads/cola/$D" ] || [ -f "ads/historial/anuncios/$D.json" ]; then
+            echo "Ya hay contenido para esa publicación (o no falta ninguna); no se sobrescribe."; echo "si=1" >> "$GITHUB_OUTPUT"
           fi
       - name: Instalar fuentes y ffmpeg
         if: steps.existe.outputs.si != '1'
@@ -96,15 +105,18 @@ jobs:
             --allowedTools "Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch"
           prompt: |
             Eres el generador de contenido diario de Chino PC Master (servicios IT en Costa Rica para hogares y pymes;
-            WhatsApp 6200 5921, web chinopcmaster.com). El repo privado está en ./ads. Vas a crear el contenido del día
-            ${{ steps.dia.outputs.dia }} en ads/cola/${{ steps.dia.outputs.dia }}/ : un ANUNCIO y un VIDEO EDUCATIVO relacionado.
+            WhatsApp 6200 5921, web chinopcmaster.com). El repo privado está en ./ads. Hay DOS publicaciones por día
+            (AAAA-MM-DD-am a las 10:00 a.m. y AAAA-MM-DD-pm a las 6:00 p.m.), cada una con un video educativo y su anuncio,
+            que salen juntos en todas las redes. Vas a crear la publicación ${{ steps.dia.outputs.dia }}
+            en ads/cola/${{ steps.dia.outputs.dia }}/ : un ANUNCIO y un VIDEO EDUCATIVO relacionado.
 
             ANTES DE CREAR NADA
             1. Lee completo ads/reglas/aprendizaje.md y respétalo en todo (lo que Chino corrigió una vez queda corregido para siempre).
             2. Lee ads/docs/cola.md, ads/plantillas/README.md (props del banner y escenas del video) y ads/catalogo/ (servicios.json, combos.json, README.md).
-            3. Revisa ads/historial/anuncios/*.json, ads/historial/educativos/*.json y ads/reserva/educativos/:
+            3. Revisa ads/historial/anuncios/*.json, ads/historial/educativos/*.json, ads/reserva/educativos/ y las otras
+               carpetas de ads/cola/ (publicaciones ya creadas que aún no salen):
                - Anuncio: no repetir el mismo servicio NI el mismo ángulo de los últimos 7 días (el mismo anuncio sí puede volver después).
-               - Público: alterna hogar y pyme respecto al último anuncio del historial.
+               - Público: alterna hogar y pyme respecto a la publicación anterior (la más reciente en cola/ o historial/).
                - Educativo: el tema NUNCA puede repetirse (compara con todos los temas del historial y la reserva).
 
             ANUNCIO (carpeta anuncio/)
@@ -120,7 +132,9 @@ jobs:
             - Mira banner-feed.png y banner-historia.png con Read. Nada cortado, encimado ni pegado al borde (margen inferior amplio en feed). Corrige y repite si hace falta.
 
             VIDEO EDUCATIVO (carpeta educativo/)
-            - Tema relacionado con el anuncio, con un dato curioso o útil, VERDADERO y verificable. Busca con WebSearch y abre con WebFetch
+            - El video NUNCA muestra ni menciona precios, descuentos ni promociones: habla solo del servicio (un dato útil y
+              por qué conviene). El cierre muestra el banner del anuncio y la plantilla ya le quita el precio.
+            - Tema relacionado con el servicio del anuncio, con un dato curioso o útil, VERDADERO y verificable. Busca con WebSearch y abre con WebFetch
               cada fuente; usa solo fuentes oficiales o confiables (fabricantes, Microsoft, Intel, INCIBE, etc.) con URL canónica que cargue
               y que respalde exactamente el dato. Nada que contradiga lo que Chino dejó en aprendizaje.md.
             - guion.json según ads/plantillas/README.md: "lineas" (8 a 10 frases + "" al final), "escenas" (5 a 6, empieza con portada,
@@ -137,7 +151,8 @@ jobs:
               {"generado": "<fecha ISO con -06:00>", "anuncio": {"estado":"pendiente","comentario":"","revisado":null},
                "educativo": {"estado":"pendiente","comentario":"","revisado":null}}
             - Deja en ads/cola/${{ steps.dia.outputs.dia }}/resumen.txt dos líneas: qué anuncio y qué tema elegiste y por qué.
-            - No hagas git commit ni push (el flujo lo hace). Nunca publiques en redes ni toques secretos. No modifiques ads/video/src.
+            - No hagas git commit ni push (el flujo lo hace; los videos y banners se guardan aparte, no en git).
+              Nunca publiques en redes ni toques secretos. No modifiques ads/video/src.
       - name: Verificar y guardar en el repo privado
         if: steps.existe.outputs.si != '1'
         working-directory: ads
@@ -147,13 +162,14 @@ jobs:
             [ -s "$D/$f" ] || { echo "Falta $D/$f"; exit 1; }
           done
           jq -e . $D/revision.json $D/anuncio/post.json $D/educativo/post.json > /dev/null
+          ADS_TOKEN="${{ secrets.ADS_TOKEN }}" bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads $D ${{ steps.dia.outputs.dia }}
           git config user.name "LuisCalvo-Chino"
           git config user.email "60270712+LuisCalvo-Chino@users.noreply.github.com"
           git add $D
           git commit -m "Generado: ${{ steps.dia.outputs.dia }} (pendiente de revisión)"
           for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
       - name: Avisar al celular
-        if: always() && steps.existe.outputs.si != '1'
+        if: always() && steps.existe.outputs.si != '1' && steps.dia.outputs.dia != ''
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
           DIA: ${{ steps.dia.outputs.dia }}
@@ -162,8 +178,9 @@ jobs:
           [ -n "$NTFY_TOPIC" ] || exit 0
           if [ "$OK" = "success" ]; then
             R=$(head -c 400 ads/cola/$DIA/resumen.txt 2>/dev/null || true)
-            curl -s -H "Title: Contenido listo para revisar ($DIA)" -H "Tags: eyes" -H "Click: https://ads.chinopcmaster.com" \
-              -d "Revíselo en el panel. Si no responde, se publica solo a su hora. $R" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+            H=$([ "${DIA##*-}" = "am" ] && echo "10:00 a.m." || echo "6:00 p.m.")
+            curl -s -H "Title: Lista para revisar: $DIA" -H "Tags: eyes" -H "Click: https://ads.chinopcmaster.com" \
+              -d "Sale el ${DIA%-*} a las $H. Revísela en el panel; si no responde, se publica sola. $R" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
           else
             curl -s -H "Title: Problema al generar ($DIA)" -H "Tags: warning" -d "No se pudo crear el contenido de $DIA. Claude lo va a revisar." "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
           fi

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Publica en Facebook e Instagram las piezas de un día de la cola.
 
-Uso: publicar.py <carpeta_dia_privado> <dia> <piezas> <redes> <url_base_media>
+Uso: publicar.py <carpeta_publicacion> <publicacion> <piezas> <redes> <url_base_media>
   piezas: lista separada por comas, en orden (ej. educativo,anuncio)
-  redes:  facebook,instagram
+  redes:  facebook,instagram,historia_marca,historia_personal
+Regla de Chino: el anuncio CON precio no va como publicación fija (facebook/instagram), solo en historias.
 Lee META_TOKEN del entorno. Nunca imprime el token.
 Escribe el resultado en <carpeta_dia_privado>/publicado.json (se va sumando).
 """
@@ -65,7 +66,7 @@ def fb(pieza, post, archivo, ptoken):
         return {"id": pid, "enlace": link}
 
 
-def ig(red, pieza, post, url):
+def ig(red, pieza, post, url, local=None):
     cuenta = IG[red]
     datos = {"access_token": TOKEN}
     if red.startswith("historia_"):
@@ -75,7 +76,24 @@ def ig(red, pieza, post, url):
         datos.update(media_type="REELS", video_url=url, share_to_feed="true", caption=leyenda(post, red, pieza))
     else:
         datos.update(image_url=url, caption=leyenda(post, red, pieza))
-    cid = api("POST", f"{G}/{cuenta}/media", data=datos)["id"]
+    cid = None
+    if pieza == "educativo" and local:
+        # Subida directa del video (no depende del tipo de archivo que entregue el servidor web)
+        try:
+            d2 = {k: v for k, v in datos.items() if k != "video_url"}
+            d2["upload_type"] = "resumable"
+            r = api("POST", f"{G}/{cuenta}/media", data=d2)
+            tam = os.path.getsize(local)
+            with open(local, "rb") as f:
+                up = requests.post(r["uri"], data=f, timeout=600, headers={
+                    "Authorization": f"OAuth {TOKEN}", "offset": "0", "file_size": str(tam)})
+            if up.status_code >= 400:
+                raise RuntimeError(limpio(f"subida {up.status_code} {up.text[:200]}"))
+            cid = r["id"]
+        except Exception as e:
+            print("Subida directa a Instagram falló, uso la URL:", limpio(e))
+    if not cid:
+        cid = api("POST", f"{G}/{cuenta}/media", data=datos)["id"]
     for _ in range(60):  # hasta ~10 min
         st = api("GET", f"{G}/{cid}", params={"fields": "status_code,status", "access_token": TOKEN})
         if st.get("status_code") == "FINISHED":
@@ -102,10 +120,19 @@ def main():
     for pieza in piezas.split(","):
         post = json.load(open(os.path.join(carpeta, pieza, "post.json")))
         local = os.path.join(carpeta, pieza, "video.mp4" if pieza == "educativo" else "banner-feed.png")
+        con_precio = False
+        if pieza == "anuncio":
+            b = os.path.join(carpeta, "anuncio", "banner.json")
+            con_precio = os.path.exists(b) and isinstance(json.load(open(b)).get("precio"), (int, float))
         for red in redes.split(","):
             clave = f"{pieza}.{red}"
-            if hecho.get(clave, {}).get("id"):
-                print(f"{clave}: ya estaba publicado, se salta")
+            if hecho.get(clave, {}).get("id") or hecho.get(clave, {}).get("omitido"):
+                print(f"{clave}: ya hecho, se salta")
+                continue
+            if con_precio and red in ("facebook", "instagram"):
+                hecho[clave] = {"omitido": "anuncio con precio: solo historias"}
+                print(f"{clave}: omitido (anuncio con precio, solo historias)")
+                json.dump(hecho, open(salida, "w"), ensure_ascii=False, indent=1)
                 continue
             try:
                 if red == "facebook":
@@ -114,7 +141,7 @@ def main():
                 else:
                     nombre = "educativo.mp4" if pieza == "educativo" else (
                         "anuncio-historia.jpg" if red.startswith("historia_") else "anuncio-feed.jpg")
-                    res = ig(red, pieza, post, f"{base}/{nombre}")
+                    res = ig(red, pieza, post, f"{base}/{nombre}", local if pieza == "educativo" else None)
                 res["fecha"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
                 print(f"{clave}: publicado {res.get('enlace')}")
             except Exception as e:

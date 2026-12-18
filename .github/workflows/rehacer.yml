@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dia:
-        description: "Día de la cola (AAAA-MM-DD)"
+        description: "Publicación de la cola (AAAA-MM-DD-am o -pm)"
         required: true
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
         env:
           DIA: ${{ github.event.client_payload.dia || inputs.dia }}
         run: |
-          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Día inválido"; exit 1; }
+          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida"; exit 1; }
           echo "dia=$DIA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
       - name: Traer el repo privado
@@ -33,6 +33,10 @@ jobs:
           ref: main/ChinoPCMasterWebSite
           token: ${{ secrets.ADS_TOKEN }}
           path: ads
+      - name: Traer videos y banners actuales
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        run: bash ads/herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads ${{ steps.dia.outputs.dia }} ads/cola/${{ steps.dia.outputs.dia }}
       - name: Instalar fuentes y ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji ffmpeg
       - uses: actions/setup-node@v4
@@ -63,7 +67,7 @@ jobs:
             1. Lee completo ads/reglas/aprendizaje.md y respétalo siempre. Lee también ads/docs/cola.md y ads/plantillas/README.md.
             2. Lee ads/cola/${{ steps.dia.outputs.dia }}/revision.json. Rehace SOLO las piezas con "estado": "rechazado", aplicando el comentario de Chino. Si se rechazó el anuncio, se rehacen el anuncio y el video.
             3. Anuncio (carpeta anuncio/): corrige post.json (texto, hashtags, whatsapp) y banner.json (props de la plantilla). Precios SOLO de ads/catalogo/ y solo si "¿Anunciar con precio?" es "Sí". Luego corre: bash ads/herramientas/hacer_banner.sh ads/cola/${{ steps.dia.outputs.dia }}/anuncio
-            4. Video educativo (carpeta educativo/): corrige guion.json (cada línea es un subtítulo; voseo tico; nunca decir "PC" ni la marca; 45 a 55 s) y post.json. Abre con WebFetch cada URL de "fuentes" y confirma que carga y respalda el dato; si no, cámbiala por una oficial que sí. Si cambian datos que se ven en pantalla, ajusta las escenas en ads/video/src/Educativo.tsx. Luego corre: bash ads/herramientas/hacer_video.sh ads/cola/${{ steps.dia.outputs.dia }}/educativo  (la duración que imprime debe quedar entre 45 y 60 s).
+            4. Video educativo (carpeta educativo/). El video NUNCA muestra ni menciona precios ni promociones; habla solo del servicio: corrige guion.json (cada línea es un subtítulo; voseo tico; nunca decir "PC" ni la marca; 45 a 55 s) y post.json. Abre con WebFetch cada URL de "fuentes" y confirma que carga y respalda el dato; si no, cámbiala por una oficial que sí. Si cambian datos que se ven en pantalla, ajusta las escenas en ads/video/src/Educativo.tsx. Luego corre: bash ads/herramientas/hacer_video.sh ads/cola/${{ steps.dia.outputs.dia }}/educativo  (la duración que imprime debe quedar entre 45 y 60 s).
             5. Revisa tu trabajo: extrae 2 o 3 fotogramas del video con ffmpeg y mira los PNG del banner; corrige si algo se ve mal (texto cortado, pegado al borde, encimado).
             6. En revision.json, para cada pieza rehecha deja: "estado": "pendiente", "comentario": "", "revisado": null, "rechazo_anterior": <el comentario de Chino>, "rehecho": <en una frase, qué cambiaste>.
             7. No hagas git commit ni push (el flujo lo hace). Nunca publiques en redes ni toques secretos.
@@ -72,6 +76,7 @@ jobs:
         run: |
           git config user.name "LuisCalvo-Chino"
           git config user.email "60270712+LuisCalvo-Chino@users.noreply.github.com"
+          ADS_TOKEN="${{ secrets.ADS_TOKEN }}" bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads cola/${{ steps.dia.outputs.dia }} ${{ steps.dia.outputs.dia }}
           git add cola video/src reglas
           git commit -m "Rehecho: ${{ steps.dia.outputs.dia }} (según el comentario de Chino)" || { echo "sin cambios"; exit 0; }
           git push
@@ -81,4 +86,4 @@ jobs:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
           [ -n "$NTFY_TOPIC" ] || exit 0
-          curl -s -H "Title: Contenido rehecho" -H "Tags: recycle" -d "Ya rehice lo del ${{ steps.dia.outputs.dia }}. Revíselo en ads.chinopcmaster.com" "https://ntfy.sh/$NTFY_TOPIC"
+          curl -s -H "Title: Lista para revisar (rehecha): ${{ steps.dia.outputs.dia }}" -H "Tags: recycle" -H "Click: https://ads.chinopcmaster.com" -d "Ya rehice la publicación ${{ steps.dia.outputs.dia }} con sus correcciones. Revísela en el panel." "https://ntfy.sh/$NTFY_TOPIC"

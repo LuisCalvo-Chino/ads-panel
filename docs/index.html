@@ -165,7 +165,17 @@ async function escribir(p, contenido, mensaje) {
   if (meta && meta.sha) body.sha = meta.sha;
   return gh(p, {method: 'PUT', body: JSON.stringify(body)});
 }
-async function medio(p) { const b = await gh(p, {raw: true, blob: true}); return b ? URL.createObjectURL(b) : null; }
+// Videos y banners viven en la rama "media" (fuera del historial); si no están ahí, se buscan en la cola.
+async function medio(p) {
+  const enMedia = p.replace(/^cola\//, '');
+  let b = null;
+  try {
+    const r = await fetch(API + enMedia.split('/').map(encodeURIComponent).join('/') + '?ref=media', {cache: 'no-store', headers: {Authorization: 'Bearer ' + TOKEN, Accept: 'application/vnd.github.raw', 'X-GitHub-Api-Version': '2022-11-28'}});
+    if (r.ok) b = await r.blob();
+  } catch (e) {}
+  if (!b) b = await gh(p, {raw: true, blob: true});
+  return b ? URL.createObjectURL(b) : null;
+}
 
 // ---------- Inicio ----------
 function iniciar() { guardado() ? (vista('v-pin'), $('p-pin').focus()) : vista('v-config'); }
@@ -232,9 +242,10 @@ $('b-pausa').onclick = async () => {
 };
 
 // ---------- Cola ----------
-const HORAS = {anuncio: 'Facebook 9:50 a.m. · Instagram 7:50 p.m.', educativo: 'Facebook 9:00 a.m. · Instagram 7:00 p.m.'};
+const HORAS = {anuncio: 'Facebook + Instagram + historias (si lleva precio: solo historias)', educativo: 'Facebook + Instagram + historias'};
+const horaPub = (p) => (p.endsWith('-pm') ? '6:00 p.m.' : '10:00 a.m.');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-const fechaLarga = (d) => new Date(d + 'T12:00:00').toLocaleDateString('es-CR', {weekday: 'long', day: 'numeric', month: 'long'});
+const fechaLarga = (d) => new Date(d.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-CR', {weekday: 'long', day: 'numeric', month: 'long'}) + (/-(am|pm)$/.test(d) ? ' · ' + horaPub(d) : '');
 
 async function cargarCola() {
   const cont = $('cola');
