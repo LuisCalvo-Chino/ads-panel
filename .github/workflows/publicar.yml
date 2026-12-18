@@ -1,0 +1,142 @@
+name: Publicar en Facebook e Instagram
+# Publica las piezas aprobadas (o pendientes sin rechazo) de un día de la cola.
+# Se dispara con una orden en ordenes/AAAA-MM-DD.json:
+#   {"dia": "AAAA-MM-DD", "piezas": "educativo,anuncio", "redes": "facebook,instagram", "mover": true}
+# Nunca publica: con la pausa activa, piezas rechazadas o posts de prueba.
+on:
+  push:
+    paths: ["ordenes/*.json"]
+  workflow_dispatch:
+    inputs:
+      dia: {description: "Día (AAAA-MM-DD)", required: true}
+      piezas: {description: "educativo,anuncio", required: true, default: "educativo,anuncio"}
+      redes: {description: "facebook,instagram,historia_personal", required: true, default: "facebook,instagram"}
+      mover: {description: "Pasar el día a historial al terminar", required: false, default: "false"}
+permissions:
+  contents: read
+concurrency: publicar
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.ADS_TOKEN }}
+          fetch-depth: 2
+      - name: Traer el repo privado
+        uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: main/ChinoPCMasterWebSite
+          token: ${{ secrets.ADS_TOKEN }}
+          path: priv
+      - name: Leer la orden
+        id: orden
+        env:
+          I_DIA: ${{ inputs.dia }}
+          I_PIEZAS: ${{ inputs.piezas }}
+          I_REDES: ${{ inputs.redes }}
+          I_MOVER: ${{ inputs.mover }}
+        run: |
+          if [ -n "$I_DIA" ]; then DIA=$I_DIA; PIEZAS=$I_PIEZAS; REDES=$I_REDES; MOVER=$I_MOVER
+          else
+            F=$(git diff --name-only HEAD~1 HEAD -- 'ordenes/*.json' | tail -1)
+            [ -n "$F" ] && [ -f "$F" ] || { echo "No hay orden nueva"; exit 1; }
+            DIA=$(jq -r .dia "$F"); PIEZAS=$(jq -r '.piezas // "educativo,anuncio"' "$F")
+            REDES=$(jq -r '.redes // "facebook,instagram"' "$F"); MOVER=$(jq -r '.mover // false' "$F")
+          fi
+          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Día inválido"; exit 1; }
+          [[ "$PIEZAS" =~ ^(educativo|anuncio)(,(educativo|anuncio))?$ ]] || { echo "Piezas inválidas"; exit 1; }
+          [[ "$REDES" =~ ^(facebook|instagram|historia_personal)(,(facebook|instagram|historia_personal))*$ ]] || { echo "Redes inválidas"; exit 1; }
+          echo "dia=$DIA" >> "$GITHUB_OUTPUT"; echo "piezas=$PIEZAS" >> "$GITHUB_OUTPUT"
+          echo "redes=$REDES" >> "$GITHUB_OUTPUT"; echo "mover=$MOVER" >> "$GITHUB_OUTPUT"
+      - name: Revisar que se pueda publicar
+        env:
+          DIA: ${{ steps.orden.outputs.dia }}
+          PIEZAS: ${{ steps.orden.outputs.piezas }}
+        run: |
+          C=priv/cola/$DIA
+          [ -d "$C" ] || { echo "No existe $C"; exit 1; }
+          [ "$(jq -r '.pausado' priv/control/pausa.json)" = "true" ] && { echo "Publicación en PAUSA"; exit 1; }
+          [ "$(jq -r '.prueba // false' $C/revision.json)" = "true" ] && { echo "Es un post de prueba: no se publica"; exit 1; }
+          for P in ${PIEZAS//,/ }; do
+            E=$(jq -r ".$P.estado" $C/revision.json)
+            [ "$E" = "rechazado" ] && { echo "$P está RECHAZADO: no se publica"; exit 1; }
+            [ "$(jq -r '.prueba // false' $C/$P/post.json)" = "true" ] && { echo "$P es de prueba: no se publica"; exit 1; }
+            echo "$P: $E"
+          done
+      - name: Subir imágenes y video a la web pública
+        id: media
+        env:
+          DIA: ${{ steps.orden.outputs.dia }}
+        run: |
+          C=priv/cola/$DIA; M=docs/media/$DIA
+          mkdir -p $M
+          [ -f $C/educativo/video.mp4 ] && cp $C/educativo/video.mp4 $M/educativo.mp4
+          [ -f $C/anuncio/banner-feed.png ] && convert $C/anuncio/banner-feed.png -background white -flatten -quality 92 $M/anuncio-feed.jpg
+          [ -f $C/anuncio/banner-historia.png ] && convert $C/anuncio/banner-historia.png -background white -flatten -quality 92 $M/anuncio-historia.jpg
+          git config user.name "Robot anuncios"; git config user.email "robot@users.noreply.github.com"
+          git add $M
+          if ! git diff --cached --quiet; then
+            git commit -qm "Media para publicar $DIA"
+            for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+          fi
+          BASE="https://ads.chinopcmaster.com/media/$DIA"
+          echo "base=$BASE" >> "$GITHUB_OUTPUT"
+          for f in $(ls $M); do
+            want=$(stat -c %s $M/$f)
+            for i in $(seq 1 60); do
+              got=$(curl -sfI "$BASE/$f" | awk 'tolower($1)=="content-length:"{print $2}' | tr -d '\r')
+              [ "$got" = "$want" ] && { echo "$f en línea"; break; }
+              [ $i = 60 ] && { echo "$f no quedó en línea"; exit 1; }
+              sleep 10
+            done
+          done
+      - name: Publicar
+        id: pub
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          DIA: ${{ steps.orden.outputs.dia }}
+        run: |
+          pip install -q requests
+          set +e
+          python3 scripts/publicar.py priv/cola/$DIA $DIA ${{ steps.orden.outputs.piezas }} ${{ steps.orden.outputs.redes }} ${{ steps.media.outputs.base }}
+          echo "codigo=$?" >> "$GITHUB_OUTPUT"
+      - name: Guardar resultado en el historial
+        if: always() && steps.orden.outputs.dia != ''
+        env:
+          DIA: ${{ steps.orden.outputs.dia }}
+          MOVER: ${{ steps.orden.outputs.mover }}
+          CODIGO: ${{ steps.pub.outputs.codigo }}
+        run: |
+          cd priv; C=cola/$DIA
+          [ -f $C/publicado.json ] || exit 0
+          if [ -f $C/educativo/post.json ]; then
+            jq --arg d "$DIA" --slurpfile p $C/publicado.json '{dia:$d, tema, servicio_relacionado, fuentes, publicado:($p[0]|with_entries(select(.key|startswith("educativo"))))}' $C/educativo/post.json > historial/educativos/$DIA.json
+          fi
+          if [ -f $C/anuncio/post.json ]; then
+            jq --arg d "$DIA" --slurpfile p $C/publicado.json '{dia:$d, servicio, publico, angulo:(.angulo // null), publicado:($p[0]|with_entries(select(.key|startswith("anuncio"))))}' $C/anuncio/post.json > historial/anuncios/$DIA.json
+          fi
+          if [ "$MOVER" = "true" ] && [ "$CODIGO" = "0" ]; then
+            mkdir -p historial/dias && git mv $C historial/dias/$DIA
+          fi
+          git config user.name "Robot anuncios"; git config user.email "robot@users.noreply.github.com"
+          git add -A cola historial
+          git diff --cached --quiet || git commit -qm "Publicado: $DIA"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+      - name: Avisar al celular
+        if: always() && steps.orden.outputs.dia != ''
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          DIA: ${{ steps.orden.outputs.dia }}
+          CODIGO: ${{ steps.pub.outputs.codigo }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || exit 0
+          F=priv/historial/dias/$DIA/publicado.json; [ -f $F ] || F=priv/cola/$DIA/publicado.json
+          if [ "$CODIGO" = "0" ]; then T="Publicado $DIA"; G=white_check_mark; else T="Problema al publicar $DIA"; G=warning; fi
+          if [ -f $F ]; then
+            MSG=$(jq -r 'to_entries[] | "\(.key): \(.value.enlace // .value.error)"' $F)
+          else MSG="No se publicó nada (revise la pausa, la revisión o la conexión)."; fi
+          curl -s -H "Title: $T" -H "Tags: $G" -d "$MSG" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+          [ "$CODIGO" = "0" ]
