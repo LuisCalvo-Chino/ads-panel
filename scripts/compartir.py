@@ -52,6 +52,20 @@ if video:
         params["filename"] = "ChinoPCMaster.mp4"
 
 url = f"https://ntfy.sh/{topic}?" + urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
-req = urllib.request.Request(url, data=datos, method="PUT", headers=cab)
-with urllib.request.urlopen(req, timeout=120) as r:
-    print("ntfy:", r.status, "con video" if datos else "sin video")
+def enviar(url, datos):
+    cmd = ["curl", "-sS", "--retry", "3", "-w", "\nHTTP %{http_code}", "-X", "PUT"]
+    for k, v in cab.items():
+        cmd += ["-H", f"{k}: {v}"]
+    cmd += ["-T", datos] if datos else ["-d", ""]
+    r = subprocess.run(cmd + [url], capture_output=True, text=True)
+    print(r.stdout[-400:], r.stderr[-400:])
+    return r.returncode == 0 and "HTTP 200" in r.stdout
+if datos:
+    tmp = os.path.join(tempfile.mkdtemp(), "ChinoPCMaster.mp4")
+    open(tmp, "wb").write(datos)
+    if enviar(url, tmp):
+        print("ntfy: enviado con video"); sys.exit(0)
+    print("No se pudo con el video; se manda solo el texto")
+    params.pop("filename", None)
+    url = f"https://ntfy.sh/{topic}?" + urllib.parse.urlencode(params, quote_via=urllib.parse.quote)
+sys.exit(0 if enviar(url, None) else 1)
