@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
   id-token: write
-concurrency: rehacer
+concurrency: video
 jobs:
   video:
     runs-on: ubuntu-latest
@@ -57,3 +57,18 @@ jobs:
           rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo /tmp/sube/anuncio && cp cola/$P/educativo/video.mp4 cola/$P/educativo/voz-*.mp3 /tmp/sube/educativo/
           cp cola/$P/anuncio/banner-*.png /tmp/sube/anuncio/
           bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/sube $P
+      - name: Avisar al celular
+        if: always()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          P: ${{ steps.p.outputs.p }}
+          OK: ${{ job.status }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || exit 0
+          if [ "$OK" = "success" ]; then
+            curl -s -H "Title: Video rehecho, listo para revisar: $P" -H "Tags: recycle" -H "Click: https://ads.chinopcmaster.com" \
+              -d "El video y los banners de $P ya están subidos de nuevo (voz, video y subtítulos verificados). Revíselos en el panel." "https://ntfy.sh/$NTFY_TOPIC"
+          else
+            curl -s -H "Title: Problema al rehacer el video: $P" -H "Tags: warning" -H "Priority: high" \
+              -d "No se pudo rehacer el video de $P. Claude lo revisa." "https://ntfy.sh/$NTFY_TOPIC"
+          fi

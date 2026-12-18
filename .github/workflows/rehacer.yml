@@ -85,9 +85,15 @@ jobs:
           git commit -m "Rehecho: ${{ steps.dia.outputs.dia }} (según el comentario de Chino)" || { echo "sin cambios"; exit 0; }
           git push
       - name: Avisar al celular
-        if: success()
+        if: always()
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          OK: ${{ job.status }}
         run: |
           [ -n "$NTFY_TOPIC" ] || exit 0
-          curl -s -H "Title: Lista para revisar (rehecha): ${{ steps.dia.outputs.dia }}" -H "Tags: recycle" -H "Click: https://ads.chinopcmaster.com" -d "Ya rehice la publicación ${{ steps.dia.outputs.dia }} con sus correcciones. Revísela en el panel." "https://ntfy.sh/$NTFY_TOPIC"
+          D="${{ steps.dia.outputs.dia }}"
+          if [ "$OK" = "success" ]; then
+            curl -s -H "Title: Lista para revisar (rehecha): $D" -H "Tags: recycle" -H "Click: https://ads.chinopcmaster.com" -d "Ya rehice la publicación $D con sus correcciones y está subida de nuevo. Revísela en el panel." "https://ntfy.sh/$NTFY_TOPIC"
+          else
+            curl -s -H "Title: Problema al rehacer: $D" -H "Tags: warning" -H "Priority: high" -d "No se pudo rehacer $D con sus correcciones. Claude lo revisa." "https://ntfy.sh/$NTFY_TOPIC"
+          fi
