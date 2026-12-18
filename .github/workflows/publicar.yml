@@ -103,15 +103,13 @@ jobs:
           set +e
           python3 scripts/publicar.py priv/cola/$P $P $PIEZAS $REDES ${{ steps.media.outputs.base }}
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
-      - name: Mensaje para compartir en WhatsApp (al celular, con el video)
+      - name: Guardar el video para el mensaje de WhatsApp (antes de la limpieza)
         if: always() && steps.orden.outputs.p != ''
-        continue-on-error: true
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
-          C=priv/cola/$P
-          [ -f $C/publicado.json ] && [ -f $C/educativo/post.json ] || exit 0
-          python3 scripts/compartir.py $C/educativo/post.json $C/publicado.json $C/educativo/video.mp4
+          C=priv/cola/$P; mkdir -p /tmp/compartir
+          [ -f $C/publicado.json ] && cp $C/publicado.json /tmp/compartir/ || true
+          [ -f $C/educativo/post.json ] && cp $C/educativo/post.json /tmp/compartir/ || true
+          [ -f $C/educativo/video.mp4 ] && cp $C/educativo/video.mp4 /tmp/compartir/ || true
       - name: Historial y limpieza
         if: always() && steps.orden.outputs.p != ''
         env:
@@ -162,3 +160,15 @@ jobs:
           fi
           curl -s -H "Title: $T" -H "Tags: $G" -d "$MSG" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
           [ "$CODIGO" = "0" ]
+      - name: Mensaje para compartir en WhatsApp (lo último, 5 min después de todo)
+        # Regla de Chino (18/12/2026): esperar a que terminen todas las acciones posteriores a publicar,
+        # luego 5 minutos más, y de último mandar al celular el mensaje para grupos de WhatsApp con el video.
+        if: always() && steps.orden.outputs.p != ''
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          [ -f /tmp/compartir/publicado.json ] && [ -f /tmp/compartir/post.json ] || exit 0
+          jq -e '[to_entries[] | select((.key | startswith("educativo")) and (.value.id != null))] | length > 0' /tmp/compartir/publicado.json > /dev/null || { echo "El video no salió; no hay nada que compartir"; exit 0; }
+          sleep 300
+          python3 scripts/compartir.py /tmp/compartir/post.json /tmp/compartir/publicado.json /tmp/compartir/video.mp4
