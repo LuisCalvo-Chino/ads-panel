@@ -3,12 +3,14 @@ name: Horario de publicación
 # en todas las redes (Facebook, Instagram e historias de las dos cuentas de Instagram):
 #   10:00 a.m. → publicación AAAA-MM-DD-am
 #    6:00 p.m. → publicación AAAA-MM-DD-pm
-# Arranca unos 20 minutos antes, espera la hora exacta y deja una orden en ordenes/
-# que dispara "Publicar en Facebook e Instagram".
+# Corre cada 10 minutos en las franjas de publicación (el reloj de GitHub a veces se atrasa horas
+# o se salta corridas, como pasó el 18/12/2026). La primera corrida que caiga desde 15 min antes
+# espera la hora exacta; si GitHub llega tarde, publica apenas llega (hasta que empieza la otra franja).
+# Deja una orden en ordenes/ que dispara "Publicar en Facebook e Instagram". Si la orden ya existe, no hace nada.
 on:
   schedule:
-    - cron: "37 15 * * *"
-    - cron: "37 23 * * *"
+    - cron: "*/10 15-23 * * *"
+    - cron: "*/10 0-5 * * *"
   workflow_dispatch:
     inputs:
       turno:
@@ -31,16 +33,22 @@ jobs:
           CRON: ${{ github.event.schedule }}
         run: |
           export TZ=America/Costa_Rica
-          case "${TURNO:-$CRON}" in
-            am|"37 15 * * *") T=am; HORA="10:00" ;;
-            pm|"37 23 * * *") T=pm; HORA="18:00" ;;
-            *) echo "Turno desconocido"; exit 1 ;;
-          esac
-          DIA=$(date +%F)   # día en Costa Rica
-          OBJ=$(date -d "$DIA $HORA" +%s); AHORA=$(date +%s)
-          if [ -n "$TURNO" ]; then echo "Manual: sin espera"
-          elif [ $AHORA -lt $OBJ ]; then echo "Esperando hasta $HORA ($((OBJ-AHORA)) s)"; sleep $((OBJ-AHORA))
-          else echo "GitHub arrancó tarde ($((AHORA-OBJ)) s después de la hora); se publica ya"; fi
+          AHORA=$(date +%s); HOY=$(date +%F)
+          if [ -n "$TURNO" ]; then
+            case "$TURNO" in am|pm) T=$TURNO; DIA=$HOY ;; *) echo "Turno desconocido"; exit 1 ;; esac
+            echo "Manual: sin espera"
+          else
+            # Franja am: 9:45 a.m. a 5:45 p.m.; franja pm: 5:45 p.m. a 11:59 p.m. (hora de Costa Rica)
+            AM=$(date -d "$HOY 10:00" +%s); PM=$(date -d "$HOY 18:00" +%s); FIN=$(date -d "$HOY 23:59:59" +%s)
+            if [ $AHORA -ge $((AM-900)) ] && [ $AHORA -lt $((PM-900)) ]; then T=am; OBJ=$AM
+            elif [ $AHORA -ge $((PM-900)) ] && [ $AHORA -le $FIN ]; then T=pm; OBJ=$PM
+            else echo "Fuera de franja"; exit 0; fi
+            DIA=$HOY
+            if [ -f "ordenes/$DIA-$T.json" ]; then echo "Ya se ordenó $DIA-$T"; exit 0; fi
+            if [ -f "control/omitir-$DIA-$T" ]; then echo "Chino/Claude pidió no publicar $DIA-$T automáticamente"; exit 0; fi
+            if [ $AHORA -lt $OBJ ]; then echo "Esperando la hora exacta ($((OBJ-AHORA)) s)"; sleep $((OBJ-AHORA))
+            else echo "GitHub llegó $(( (AHORA-OBJ)/60 )) min tarde; se publica ya"; fi
+          fi
           mkdir -p ordenes
           F=ordenes/$DIA-$T.json
           [ -f "$F" ] && { echo "Ya existe la orden $F"; exit 0; }
