@@ -112,12 +112,16 @@ jobs:
 
             ANTES DE CREAR NADA
             1. Lee completo ads/reglas/aprendizaje.md y respétalo en todo (lo que Chino corrigió una vez queda corregido para siempre).
-            2. Lee ads/docs/cola.md, ads/plantillas/README.md (props del banner y escenas del video) y ads/catalogo/ (servicios.json, combos.json, README.md).
+            2. Lee ads/marca/guia.md (Manual de identidad: colores, letras, íconos, fondos, voz escrita), ads/docs/cola.md,
+               ads/plantillas/README.md (props del banner, escenas, estilos e íconos) y ads/catalogo/ (servicios.json, combos.json, README.md).
             3. Revisa ads/historial/anuncios/*.json, ads/historial/educativos/*.json, ads/reserva/educativos/ y las otras
                carpetas de ads/cola/ (publicaciones ya creadas que aún no salen):
                - Anuncio: no repetir el mismo servicio NI el mismo ángulo de los últimos 7 días (el mismo anuncio sí puede volver después).
                - Público: alterna hogar y pyme respecto a la publicación anterior (la más reciente en cola/ o historial/).
                - Educativo: el tema NUNCA puede repetirse (compara con todos los temas del historial y la reserva).
+               - Estilo de fondo (campo "estilo" de guion.json y banner.json): elige uno DISTINTO al de la publicación anterior
+                 (mira guion.json/banner.json en cola/ y "estilo" en historial/). Video: 1 a 5. Banner sin precio: 1 a 5; con precio: 6 (ofertas).
+                 Elige según el tema (ej. 4 ilustración para hogar, 2 profundidad o 3 neón para redes, 5 claro para algo sereno).
 
             ANUNCIO (carpeta anuncio/)
             - Vende un servicio o combo del catálogo. Precio SOLO si en el catálogo "¿Anunciar con precio?" es "Sí" (precio fijo, sin repuestos, ≤ ₡100.000),
@@ -125,9 +129,9 @@ jobs:
               Con repuestos: "según disponibilidad del repuesto". El respaldo de información nunca va dentro de combos.
             - Trato al cliente siempre de USTED (nunca "tú", nunca voseo en el anuncio). Hogar: simple, sin tecnicismos. Pyme: ahorro, tiempo y continuidad del negocio.
             - post.json: {"servicio": "<código y nombre>", "publico": "hogar|pyme", "angulo": "<idea central en pocas palabras>",
-              "texto": "<texto del post con emojis moderados y 'Escríbame al 6200 5921'>", "hashtags": [4 a 6, incluye #ChinoPCMaster y #CostaRica],
+              "texto": "<texto del post, máximo UN emoji, que termine con 'Escríbame al 6200 5921'>", "hashtags": [máximo 3, bien escogidos para el tema; uno puede ser #ChinoPCMaster],
               "whatsapp": "https://wa.me/50662005921?text=<mensaje ya escrito, url-encoded, que identifique la oferta>"}
-            - banner.json según ads/plantillas/README.md (tema neon o claro, etiqueta, titulo con *resaltado*, subtitulo, incluye ≤5, precio y precioSeparado solo si aplica, nota).
+            - banner.json según ads/plantillas/README.md (estilo, etiqueta, titulo con *resaltado*, subtitulo, incluye ≤5 con "iconos" de la marca, precio y precioSeparado solo si aplica, nota). Nunca emojis en el banner.
             - Corre: bash ads/herramientas/hacer_banner.sh ads/cola/${{ steps.dia.outputs.dia }}/anuncio
             - Mira con Read banner-historia.png (y banner-feed.png, que solo se crea si el anuncio NO lleva precio). Nada cortado, encimado ni pegado al borde (margen inferior amplio en feed). Corrige y repite si hace falta.
 
@@ -138,11 +142,11 @@ jobs:
             - Tema relacionado con el servicio del anuncio, con un dato curioso o útil, VERDADERO y verificable. Busca con WebSearch y abre con WebFetch
               cada fuente; usa solo fuentes oficiales o confiables (fabricantes, Microsoft, Intel, INCIBE, etc.) con URL canónica que cargue
               y que respalde exactamente el dato. Nada que contradiga lo que Chino dejó en aprendizaje.md.
-            - guion.json según ads/plantillas/README.md: "lineas" (8 a 10 frases + "" al final), "escenas" (5 a 6, empieza con portada,
-              cubren todas las líneas en orden), "musica" (un archivo de ads/video/public/musica/ distinto al del último educativo del historial si se sabe).
+            - guion.json según ads/plantillas/README.md: "estilo" (1 a 5), "lineas" (8 a 10 frases + "" al final), "escenas" (5 a 6, empieza con portada,
+              cubren todas las líneas en orden; usa "icono" de la lista de la marca, NUNCA emojis; títulos ≤ 28 caracteres), "musica" (un archivo de ads/video/public/musica/ distinto al del último educativo del historial si se sabe).
               Voz: presentadora tica, VOSEO costarricense (vos, tenés, mirá, sabés), conversacional, con expresiones naturales. La voz nunca
               dice "PC" ni el nombre de la marca (usar "compu"). Duración objetivo 45 a 55 s (aprox. 110 a 135 palabras en total).
-            - post.json: {"tema", "servicio_relacionado", "texto" (DE USTED, con el dato y 'Fuentes: ...' con los nombres), "hashtags", "fuentes": [urls]}
+            - post.json: {"tema", "servicio_relacionado", "estilo", "texto" (DE USTED, con el dato y 'Fuentes: ...' con los nombres, máximo un emoji), "hashtags" (máximo 3), "fuentes": [urls]}
             - Corre: bash ads/herramientas/hacer_video.sh ads/cola/${{ steps.dia.outputs.dia }}/educativo
               Debe imprimir una duración entre 45 y 59 s (las historias no aceptan más de 60 s); si no, acorta el guion y repite.
             - Extrae 4 fotogramas con ffmpeg (uno por escena y uno del cierre) y míralos con Read. Corrige si algo se ve mal.

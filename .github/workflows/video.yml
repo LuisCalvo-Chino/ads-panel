@@ -1,5 +1,5 @@
-name: Volver a renderizar un video
-# Rehace solo el video de una publicación con su guion actual (sin Claude), por ejemplo
+name: Volver a renderizar video y banners
+# Rehace el video y los banners de una publicación con su guion actual (sin Claude), por ejemplo
 # después de un cambio en la plantilla. Orden: ordenes/video-<publicación>.json {"publicacion": "AAAA-MM-DD-am"}
 on:
   push:
@@ -48,5 +48,7 @@ jobs:
         run: |
           cd ads
           bash herramientas/hacer_video.sh cola/$P/educativo
-          rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo && cp cola/$P/educativo/video.mp4 /tmp/sube/educativo/
+          bash herramientas/hacer_banner.sh cola/$P/anuncio
+          rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo /tmp/sube/anuncio && cp cola/$P/educativo/video.mp4 /tmp/sube/educativo/
+          cp cola/$P/anuncio/banner-*.png /tmp/sube/anuncio/
           bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/sube $P
