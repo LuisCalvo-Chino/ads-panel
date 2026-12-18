@@ -1,0 +1,47 @@
+name: Probar conexión Meta (solo lectura)
+# Solo LEE datos de la página y de las cuentas de Instagram. No publica nada.
+# Guarda el resultado (sin el token) en el repo privado: control/prueba-meta.txt
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/probar-meta.yml"]
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        run: |
+          set -u
+          G=https://graph.facebook.com
+          PAGE=942880822251440
+          IG_MARCA=17841437227036504
+          IG_PERSONAL=17841401222588241
+          out=prueba-meta.txt
+          {
+            echo "Prueba Meta $(date -u +%FT%TZ) (solo lectura)"
+            if [ -z "$META_TOKEN" ]; then echo "ERROR: falta el secreto META_TOKEN"; else
+            echo "== Token =="
+            curl -s -G "$G/debug_token" --data-urlencode "input_token=$META_TOKEN" --data-urlencode "access_token=$META_TOKEN" \
+              | jq '{valido: .data.is_valid, app: .data.application, tipo: .data.type, vence: .data.expires_at, permisos: .data.scopes, error: .error.message}'
+            echo "== Páginas que ve el robot =="
+            curl -s -G "$G/me/accounts" --data-urlencode "fields=id,name,tasks" --data-urlencode "access_token=$META_TOKEN" \
+              | jq '{paginas: [.data[]? | {id, name, tasks}], error: .error.message}'
+            echo "== Página =="
+            curl -s -G "$G/$PAGE" --data-urlencode "fields=id,name,instagram_business_account{id,username}" --data-urlencode "access_token=$META_TOKEN" | jq .
+            for IG in $IG_MARCA $IG_PERSONAL; do
+              echo "== Instagram $IG =="
+              curl -s -G "$G/$IG" --data-urlencode "fields=id,username,name,followers_count,media_count" --data-urlencode "access_token=$META_TOKEN" | jq .
+              curl -s -G "$G/$IG/content_publishing_limit" --data-urlencode "fields=config,quota_usage" --data-urlencode "access_token=$META_TOKEN" | jq -c .
+            done
+            fi
+          } > "$out" 2>&1
+          # Nunca imprimir el token
+          sed -i "s/${META_TOKEN:-NOTOKEN}/***/g" "$out"
+          cat "$out"
+          git clone -q --depth 1 -b "main/ChinoPCMasterWebSite" "https://x-access-token:${ADS_TOKEN}@github.com/LuisCalvo-Chino/chino-pc-master-ads.git" priv
+          mkdir -p priv/control && cp "$out" priv/control/prueba-meta.txt
+          cd priv && git config user.name "Robot anuncios" && git config user.email "robot@users.noreply.github.com"
+          git add control/prueba-meta.txt && git commit -qm "Prueba Meta (solo lectura)" && git push -q origin HEAD
