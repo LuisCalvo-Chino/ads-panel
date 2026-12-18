@@ -133,7 +133,8 @@ jobs:
 
             VIDEO EDUCATIVO (carpeta educativo/)
             - El video NUNCA muestra ni menciona precios, descuentos ni promociones: habla solo del servicio (un dato útil y
-              por qué conviene). El cierre muestra el banner del anuncio y la plantilla ya le quita el precio.
+              por qué conviene). El cierre (sin voz) muestra el logo, el servicio y el WhatsApp: pon en guion.json
+              "cierre": {"titulo": "<nombre corto del servicio>", "puntos": [2 a 4 cosas que incluye, sin precio]}.
             - Tema relacionado con el servicio del anuncio, con un dato curioso o útil, VERDADERO y verificable. Busca con WebSearch y abre con WebFetch
               cada fuente; usa solo fuentes oficiales o confiables (fabricantes, Microsoft, Intel, INCIBE, etc.) con URL canónica que cargue
               y que respalde exactamente el dato. Nada que contradiga lo que Chino dejó en aprendizaje.md.
