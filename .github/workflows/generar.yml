@@ -144,7 +144,7 @@ jobs:
               dice "PC" ni el nombre de la marca (usar "compu"). Duración objetivo 45 a 55 s (aprox. 110 a 135 palabras en total).
             - post.json: {"tema", "servicio_relacionado", "texto" (DE USTED, con el dato y 'Fuentes: ...' con los nombres), "hashtags", "fuentes": [urls]}
             - Corre: bash ads/herramientas/hacer_video.sh ads/cola/${{ steps.dia.outputs.dia }}/educativo
-              Debe imprimir una duración entre 45 y 60 s; si no, ajusta el guion y repite.
+              Debe imprimir una duración entre 45 y 59 s (las historias no aceptan más de 60 s); si no, acorta el guion y repite.
             - Extrae 4 fotogramas con ffmpeg (uno por escena y uno del cierre) y míralos con Read. Corrige si algo se ve mal.
 
             AL FINAL
