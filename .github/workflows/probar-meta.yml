@@ -36,6 +36,15 @@ jobs:
               curl -s -G "$G/$IG" --data-urlencode "fields=id,username,name,followers_count,media_count" --data-urlencode "access_token=$META_TOKEN" | jq .
               curl -s -G "$G/$IG/content_publishing_limit" --data-urlencode "fields=config,quota_usage" --data-urlencode "access_token=$META_TOKEN" | jq -c .
             done
+            echo "== Últimas publicaciones de la página =="
+            PT=$(curl -s -G "$G/$PAGE" --data-urlencode "fields=access_token" --data-urlencode "access_token=$META_TOKEN" | jq -r .access_token)
+            curl -s -G "$G/$PAGE/feed" --data-urlencode "fields=id,created_time,message,permalink_url,is_published,status_type,attachments{media_type,type}" --data-urlencode "limit=5" --data-urlencode "access_token=$PT" | jq '[.data[]? | {id,created_time,is_published,status_type,permalink_url,tipo:.attachments.data[0].type,texto:(.message//""|.[0:40])}], .error'
+            echo "== Videos de la página =="
+            curl -s -G "$G/$PAGE/videos" --data-urlencode "fields=id,created_time,published,permalink_url,post_id,status" --data-urlencode "limit=3" --data-urlencode "access_token=$PT" | jq '.data, .error'
+            echo "== Reels de la página =="
+            curl -s -G "$G/$PAGE/video_reels" --data-urlencode "fields=id,created_time,permalink_url" --data-urlencode "limit=3" --data-urlencode "access_token=$PT" | jq '.data, .error'
+            echo "== Últimos medios de IG marca =="
+            curl -s -G "$G/$IG_MARCA/media" --data-urlencode "fields=id,timestamp,media_type,media_product_type,permalink,caption" --data-urlencode "limit=5" --data-urlencode "access_token=$META_TOKEN" | jq '[.data[]? | {id,timestamp,media_type,media_product_type,permalink,texto:(.caption//""|.[0:40])}], .error'
             fi
           } > "$out" 2>&1
           # Nunca imprimir el token
