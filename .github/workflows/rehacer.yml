@@ -83,7 +83,7 @@ jobs:
           ADS_TOKEN="${{ secrets.ADS_TOKEN }}" bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads cola/${{ steps.dia.outputs.dia }} ${{ steps.dia.outputs.dia }}
           git add cola video/src reglas
           git commit -m "Rehecho: ${{ steps.dia.outputs.dia }} (según el comentario de Chino)" || { echo "sin cambios"; exit 0; }
-          git push
+          ok=0; for i in 1 2 3 4 5; do git pull -q --rebase && git push && { ok=1; break; }; echo "reintento $i"; sleep $((i * 4)); done; [ $ok = 1 ]
       - name: Avisar al celular
         if: always()
         env:
