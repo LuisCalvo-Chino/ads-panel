@@ -8,59 +8,92 @@
 <link rel="icon" href="icono-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icono-180.png">
-<meta name="theme-color" content="#050B14">
+<meta name="theme-color" content="#0F0F0F">
+<link rel="preload" href="marca/Orbitron-700.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Anuncios CPM">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
-  :root { --bg:#050B14; --card:#0B1A2E; --navy:#042863; --petrol:#005271; --cyan:#00ADC4; --neon:#10F8F8; --yellow:#F5B82E; --red:#E8412C; --green:#25D366; --text:#E8F6FB; --muted:#8FB4C2; }
+  @font-face { font-family: Orbitron; src: url(marca/Orbitron-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+  @font-face { font-family: Orbitron; src: url(marca/Orbitron-900.woff2) format('woff2'); font-weight: 900; font-display: swap; }
+  @font-face { font-family: Inter; src: url(marca/Inter-Regular.woff2) format('woff2'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: Inter; src: url(marca/Inter-SemiBold.woff2) format('woff2'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: Inter; src: url(marca/Inter-ExtraBold.woff2) format('woff2'); font-weight: 800; font-display: swap; }
+  @font-face { font-family: 'Roboto Mono'; src: url(marca/RobotoMono-700.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+  /* Colores del Manual de identidad (marca/guia.md) */
+  :root { --cian:#00FFFF; --cobalto:#0047AB; --carbon:#212121; --negro:#0F0F0F; --petroleo:#005271; --turquesa:#00ADC3; --marino:#02215A;
+          --ambar:#FEC815; --rojo:#F12B1B; --tarjeta:#2C3035; --borde:#59636C; --suave:#A0A0A0; --texto:#E0E0E0;
+          --exito:#5FD39A; --pendiente:#E0B057; --error:#FF8A80; --encendido:cubic-bezier(0.16,1,0.3,1); --brillo:0 0 30px rgba(0,255,255,.6); }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Inter, sans-serif; background: radial-gradient(circle at 50% 0%, #0A2450 0%, var(--bg) 60%) fixed; color: var(--text); }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border-bottom:1px solid #12304d; position:sticky; top:0; background:rgba(5,11,20,.92); backdrop-filter: blur(6px); z-index:5; }
-  header img { height:42px; width:auto; align-self:center; object-fit:contain; }
-  nav { display:flex; gap:8px; flex-wrap:wrap; }
-  button { font: inherit; cursor:pointer; border:0; border-radius:12px; padding:10px 16px; font-weight:700; }
-  .b-tab { background:transparent; color:var(--muted); border:1px solid #1d3d5c; }
-  .b-tab.on { color:var(--bg); background:var(--neon); border-color:var(--neon); }
-  .b-ok { background:var(--green); color:#04210f; }
-  .b-no { background:var(--red); color:#fff; }
-  .b-sec { background:#16324f; color:var(--text); }
-  .b-pausa { background:var(--yellow); color:#2b1d00; }
-  main { max-width: 1100px; margin: 0 auto; padding: 18px; }
-  .card { background: var(--card); border:1px solid #17375a; border-radius:18px; padding:18px; margin-bottom:18px; }
-  .center { min-height: 80vh; display:flex; align-items:center; justify-content:center; }
-  .login { width: 100%; max-width: 420px; text-align:center; }
-  .login img { width: 220px; margin-bottom: 8px; }
-  input, textarea { width:100%; font: inherit; color: var(--text); background:#071426; border:1px solid #1f4568; border-radius:12px; padding:12px 14px; }
-  input:focus, textarea:focus { outline: 2px solid var(--cyan); }
-  .pin { font-size: 28px; letter-spacing: 10px; text-align:center; }
-  label { display:block; text-align:left; color:var(--muted); font-size:14px; margin:14px 0 6px; }
-  .muted { color: var(--muted); font-size: 14px; }
-  .err { color: #ff8a7a; min-height: 1.4em; margin-top:10px; }
-  h2 { margin: 0 0 4px; font-size: 22px; }
-  h3 { margin: 0 0 10px; font-size: 18px; color: var(--neon); }
+  html, body { overscroll-behavior-y: contain; }
+  body { margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--texto); min-height:100vh;
+         background: radial-gradient(ellipse at 50% -10%, #0B2F63 0%, var(--carbon) 65%) fixed, var(--carbon); }
+  body::before { content:''; position:fixed; inset:0; background: url(marca/circuito.svg) 0 0 / 320px repeat; opacity:.08; pointer-events:none; z-index:0; }
+  section { position:relative; z-index:1; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 20px; position:sticky; top:0; z-index:5;
+           background:rgba(15,15,15,.9); backdrop-filter: blur(8px); border-bottom:1px solid rgba(0,255,255,.25); box-shadow: 0 1px 18px rgba(0,255,255,.08); }
+  header img { height:46px; width:auto; object-fit:contain; }
+  nav { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  button { font: 700 14px/1 'Roboto Mono', ui-monospace, monospace; letter-spacing:.3px; cursor:pointer; border:1px solid transparent; border-radius:10px; padding:11px 16px;
+           display:inline-flex; align-items:center; justify-content:center; gap:8px; transition: transform .15s var(--encendido), box-shadow .2s, background .2s; }
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+  button:disabled { opacity:.5; cursor:wait; }
+  button svg { width:18px; height:18px; flex:none; }
+  .b-tab { background:transparent; color:var(--suave); border-color:var(--borde); }
+  .b-tab.on { color:var(--cian); border-color:var(--cian); box-shadow: inset 0 0 0 1px var(--cian), 0 0 14px rgba(0,255,255,.25); }
+  .b-ok { background:var(--cian); color:var(--carbon); }
+  .b-ok:hover:not(:disabled) { box-shadow: var(--brillo); }
+  .b-no { background:transparent; color:var(--error); border-color:var(--rojo); }
+  .b-no:hover:not(:disabled) { background:rgba(241,43,27,.12); }
+  .b-sec { background:var(--tarjeta); color:var(--texto); border-color:var(--borde); }
+  .b-act { background:var(--cobalto); color:#fff; border-color:var(--cobalto); }
+  .b-act:hover:not(:disabled) { box-shadow: 0 0 18px rgba(0,71,171,.8); }
+  .b-act.girando svg { animation: girar .9s linear infinite; }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .b-pausa { background:transparent; color:var(--ambar); border-color:var(--ambar); }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .barra { display:flex; justify-content:space-between; align-items:center; gap:10px; margin: 0 2px 14px; }
+  .card { background: rgba(44,48,53,.72); border:1px solid rgba(0,255,255,.22); border-radius:14px; padding:20px; margin-bottom:18px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  .center { min-height: 92vh; display:flex; align-items:center; justify-content:center; padding:16px; }
+  .login { width: 100%; max-width: 420px; text-align:center; background: linear-gradient(160deg, rgba(0,71,171,.35), rgba(2,33,90,.55)), rgba(33,33,33,.9); }
+  .login img { width: 280px; max-width:80%; margin: 4px auto 10px; display:block; }
+  input, textarea { width:100%; font: inherit; color: var(--texto); background:var(--negro); border:1px solid var(--borde); border-radius:10px; padding:12px 14px; }
+  input:focus, textarea:focus { outline: none; border-color: var(--cian); box-shadow: 0 0 0 2px rgba(0,255,255,.25); }
+  .pin { font: 700 28px 'Roboto Mono', monospace; letter-spacing: 10px; text-align:center; }
+  label { display:block; text-align:left; color:var(--suave); font-size:14px; margin:14px 0 6px; }
+  .muted { color: var(--suave); font-size: 14px; }
+  .mono { font-family: 'Roboto Mono', monospace; font-size: 12px; color: var(--suave); }
+  .err { color: var(--error); min-height: 1.4em; margin-top:10px; }
+  h2 { margin: 0 0 4px; font: 700 20px/1.25 Orbitron, Inter, sans-serif; color:#fff; letter-spacing:.5px; }
+  h2::first-letter { text-transform: uppercase; }
+  h3 { margin: 0; font: 700 15px Orbitron, Inter, sans-serif; color: var(--cian); letter-spacing:1px; text-transform: uppercase; }
   .dia { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-  .piezas { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-top:14px; }
-  .pieza { min-width:0; overflow-wrap:anywhere; background:#08162a; border:1px solid #17375a; border-radius:16px; padding:14px; }
+  .piezas { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:16px; margin-top:16px; align-items:start; }
+  .pieza { min-width:0; overflow-wrap:anywhere; background:rgba(15,15,15,.75); border:1px solid var(--borde); border-radius:12px; padding:16px; border-top:3px solid var(--cian); }
   .medios { display:flex; gap:10px; overflow-x:auto; }
-  .medios img, .medios video { max-height: 420px; border-radius: 12px; background:#000; }
-  .texto { white-space: pre-wrap; background:#06111f; border-radius:12px; padding:12px; margin-top:10px; font-size:15px; line-height:1.45; }
-  .tags { color: var(--cyan); font-size: 14px; margin-top:8px; }
-  .estado { font-weight:800; padding:6px 12px; border-radius:20px; font-size:13px; letter-spacing:1px; text-transform:uppercase; }
-  .e-pendiente { background:#3a2e07; color:var(--yellow); }
-  .e-aprobado { background:#0b3a1f; color:var(--green); }
-  .e-rechazado { background:#3d1009; color:#ff8a7a; }
-  .acciones { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .medios img, .medios video { max-height: 420px; border-radius: 10px; background:#000; border:1px solid #333; }
+  .texto { white-space: pre-wrap; background:var(--negro); border-left:3px solid var(--turquesa); border-radius:8px; padding:12px 14px; margin-top:12px; font-size:15px; line-height:1.5; }
+  .tags { color: var(--turquesa); font-size: 14px; margin-top:8px; font-weight:600; }
+  .estado { font: 700 11px 'Roboto Mono', monospace; padding:6px 10px; border-radius:6px; letter-spacing:1.5px; text-transform:uppercase; border:1px solid; }
+  .e-pendiente { color:var(--pendiente); border-color:var(--pendiente); background:rgba(224,176,87,.1); }
+  .e-aprobado { color:var(--exito); border-color:var(--exito); background:rgba(95,211,154,.1); }
+  .e-rechazado { color:var(--error); border-color:var(--error); background:rgba(255,138,128,.1); }
+  .acciones { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; align-items:center; }
+  .acciones .b-ok, .acciones .b-no { flex:1; }
   .rechazo { margin-top:10px; display:none; }
   .rechazo.on { display:block; }
-  .check { display:flex; gap:8px; align-items:center; margin:8px 0; color:var(--muted); font-size:14px; }
-  .check input { width:auto; }
-  .banner-pausa { background:#3a2e07; border:1px solid var(--yellow); color:var(--yellow); padding:12px 16px; border-radius:14px; margin-bottom:16px; font-weight:700; display:none; }
-  a { color: var(--neon); }
+  .check { display:flex; gap:8px; align-items:center; margin:8px 0; color:var(--suave); font-size:14px; }
+  .check input { width:auto; accent-color: var(--cian); }
+  .banner-pausa { background:rgba(254,200,21,.1); border:1px solid var(--ambar); color:var(--ambar); padding:12px 16px; border-radius:10px; margin-bottom:16px; font-weight:600; display:none; }
+  a { color: var(--cian); }
   .oculto { display:none !important; }
-  @media (max-width: 600px) { header { flex-direction: column; align-items: stretch; } nav { justify-content: space-between; } nav button { flex: 1; padding: 10px 8px; font-size: 14px; } main { padding: 10px; } .card { padding: 14px; } .piezas { grid-template-columns: minmax(0,1fr); } .pieza { min-width:0; } .medios img, .medios video { max-height: 70vh; max-width: 100%; } }
-  #reglas textarea { min-height: 60vh; font-family: ui-monospace, Consolas, monospace; font-size: 14px; }
+  @media (max-width: 600px) {
+    header { flex-direction: column; align-items: stretch; padding:10px 12px; } header img { height:38px; align-self:center; }
+    nav { display:grid; grid-template-columns: repeat(6, 1fr); } nav button { grid-column: span 2; padding: 11px 6px; font-size: 13px; } nav .b-tab { grid-column: span 3; }
+    main { padding: 10px; } .card { padding: 14px; } .piezas { grid-template-columns: minmax(0,1fr); }
+    .medios img, .medios video { max-height: 70vh; max-width: 100%; } }
+  #reglas textarea { min-height: 60vh; font-family: 'Roboto Mono', ui-monospace, Consolas, monospace; font-size: 14px; }
 </style>
 </head>
 <body>
@@ -68,7 +101,7 @@
 <!-- Configuración inicial: guardar el token cifrado con un PIN -->
 <section id="v-config" class="center oculto">
   <div class="card login">
-    <img src="logo-neon.png" alt="Chino PC Master">
+    <img src="marca/principal-neon.svg" alt="Chino PC Master">
     <h2>Configurar este dispositivo</h2>
     <p class="muted">Pegue el token de GitHub (solo acceso al repo privado de anuncios) y elija un PIN. El token se guarda cifrado en este dispositivo y nunca sale de aquí.</p>
     <label for="c-token">Token de GitHub</label>
@@ -85,7 +118,7 @@
 <!-- Desbloqueo con PIN -->
 <section id="v-pin" class="center oculto">
   <div class="card login">
-    <img src="logo-neon.png" alt="Chino PC Master">
+    <img src="marca/principal-neon.svg" alt="Chino PC Master">
     <h2>Panel de anuncios</h2>
     <p class="muted">Escriba su PIN para entrar.</p>
     <input id="p-pin" class="pin" type="password" inputmode="numeric" autocomplete="off">
@@ -98,16 +131,18 @@
 <!-- Panel -->
 <section id="v-panel" class="oculto">
   <header>
-    <img src="logo-neon.png" alt="Chino PC Master">
+    <img src="marca/horizontal-neon.svg" alt="Chino PC Master">
     <nav>
       <button class="b-tab on" data-tab="cola">Por revisar</button>
       <button class="b-tab" data-tab="reglas">Reglas aprendidas</button>
+      <button class="b-act" id="b-actualizar" title="Volver a cargar sin pedir el PIN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button>
       <button class="b-pausa" id="b-pausa">Pausar</button>
       <button class="b-sec" id="b-salir">Bloquear</button>
     </nav>
   </header>
   <main>
-    <div class="banner-pausa" id="aviso-pausa">⏸ Publicaciones en pausa. No se publicará nada hasta que reanude.</div>
+    <div class="banner-pausa" id="aviso-pausa">Publicaciones en pausa. No se publicará nada hasta que reanude.</div>
+    <div class="barra"><span class="mono" id="actualizado"></span></div>
     <div id="cola"><p class="muted">Cargando…</p></div>
     <div id="reglas" class="oculto card">
       <h3>Reglas aprendidas</h3>
@@ -224,7 +259,29 @@ document.querySelectorAll('.b-tab').forEach((b) => b.onclick = () => {
   if (b.dataset.tab === 'reglas') cargarReglas();
 });
 
-async function entrar() { vista('v-panel'); ultimoUso = Date.now(); cargarPausa(); cargarCola(); }
+async function entrar() { vista('v-panel'); ultimoUso = Date.now(); actualizar(); }
+
+// ---------- Actualizar sin pedir el PIN ----------
+// Recarga la cola, la pausa y las reglas con el token que ya está abierto en memoria.
+let ultimaCarga = 0, cargando = false;
+async function actualizar() {
+  if (!TOKEN || cargando) return;
+  cargando = true;
+  const b = $('b-actualizar'); b.disabled = true; b.classList.add('girando');
+  document.querySelectorAll('[data-blob]').forEach((el) => URL.revokeObjectURL(el.src));
+  try {
+    const tareas = [cargarPausa(), cargarCola()];
+    if (!$('reglas').classList.contains('oculto')) tareas.push(cargarReglas());
+    await Promise.allSettled(tareas);
+    ultimaCarga = Date.now();
+    $('actualizado').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-CR', {hour: 'numeric', minute: '2-digit'});
+  } finally { cargando = false; b.disabled = false; b.classList.remove('girando'); }
+}
+$('b-actualizar').onclick = actualizar;
+// Al volver a la app (otra pestaña o el celular desbloqueado), actualiza sola si pasó más de 1 minuto.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && TOKEN && Date.now() - ultimaCarga > 60000) actualizar(); });
+// F5 o Ctrl+R dentro del panel: actualiza los datos en vez de recargar la página (que pediría el PIN).
+addEventListener('keydown', (e) => { if (TOKEN && (e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r'))) { e.preventDefault(); actualizar(); } });
 
 // ---------- Pausa ----------
 let PAUSA = {pausado: false};
