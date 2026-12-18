@@ -129,7 +129,7 @@ jobs:
               "whatsapp": "https://wa.me/50662005921?text=<mensaje ya escrito, url-encoded, que identifique la oferta>"}
             - banner.json según ads/plantillas/README.md (tema neon o claro, etiqueta, titulo con *resaltado*, subtitulo, incluye ≤5, precio y precioSeparado solo si aplica, nota).
             - Corre: bash ads/herramientas/hacer_banner.sh ads/cola/${{ steps.dia.outputs.dia }}/anuncio
-            - Mira banner-feed.png y banner-historia.png con Read. Nada cortado, encimado ni pegado al borde (margen inferior amplio en feed). Corrige y repite si hace falta.
+            - Mira con Read banner-historia.png (y banner-feed.png, que solo se crea si el anuncio NO lleva precio). Nada cortado, encimado ni pegado al borde (margen inferior amplio en feed). Corrige y repite si hace falta.
 
             VIDEO EDUCATIVO (carpeta educativo/)
             - El video NUNCA muestra ni menciona precios, descuentos ni promociones: habla solo del servicio (un dato útil y
@@ -159,9 +159,12 @@ jobs:
         working-directory: ads
         run: |
           D=cola/${{ steps.dia.outputs.dia }}
-          for f in revision.json anuncio/post.json anuncio/banner.json anuncio/banner-feed.png anuncio/banner-historia.png educativo/post.json educativo/guion.json educativo/video.mp4; do
+          for f in revision.json anuncio/post.json anuncio/banner.json anuncio/banner-historia.png educativo/post.json educativo/guion.json educativo/video.mp4; do
             [ -s "$D/$f" ] || { echo "Falta $D/$f"; exit 1; }
           done
+          if [ "$(jq -r '.precio | type' $D/anuncio/banner.json)" != "number" ] && [ ! -s $D/anuncio/banner-feed.png ]; then
+            echo "Falta $D/anuncio/banner-feed.png (anuncio sin precio)"; exit 1
+          fi
           jq -e . $D/revision.json $D/anuncio/post.json $D/educativo/post.json > /dev/null
           ADS_TOKEN="${{ secrets.ADS_TOKEN }}" bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads $D ${{ steps.dia.outputs.dia }}
           git config user.name "LuisCalvo-Chino"
