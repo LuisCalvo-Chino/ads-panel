@@ -1,0 +1,56 @@
+name: Reloj de publicación
+# Temporizador propio que no depende del cron de GitHub (que el 18/12/2026 se atrasó 7 h y se saltó
+# la publicación de las 10:00 a.m.). Cada corrida espera hasta 5 h 30 min: si en ese lapso llega la
+# hora de la próxima publicación (10:00 a.m. o 6:00 p.m., Costa Rica), deja la orden en ordenes/ y
+# "Publicar en Facebook e Instagram" arranca. Al terminar siempre se vuelve a lanzar a sí mismo.
+# programado.yml (cron) queda de respaldo: el primero que llegue deja la orden y el otro no hace nada.
+on:
+  repository_dispatch:
+    types: [reloj]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: reloj
+jobs:
+  esperar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 345
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.ADS_TOKEN }}
+      - name: Esperar la próxima publicación
+        run: |
+          export TZ=America/Costa_Rica
+          AHORA=$(date +%s); HOY=$(date +%F); MAN=$(date -d "$HOY +1 day" +%F)
+          # Próxima franja cuya orden aún no existe (o atrasada de hoy, hasta que empiece la siguiente)
+          P=""; OBJ=0
+          for c in "$HOY am 10:00 18:00" "$HOY pm 18:00 23:59" "$MAN am 10:00 18:00"; do
+            set -- $c
+            o=$(date -d "$1 $3" +%s); fin=$(date -d "$1 $4" +%s)
+            [ $AHORA -ge $fin ] && continue
+            [ -f "ordenes/$1-$2.json" ] && continue
+            [ -f "control/omitir-$1-$2" ] && continue
+            P="$1-$2"; OBJ=$o; break
+          done
+          echo "Próxima: ${P:-ninguna}"
+          MAX=$((330 * 60))
+          if [ -z "$P" ] || [ $((OBJ - AHORA)) -gt $MAX ]; then
+            echo "Falta mucho: espero 5 h 30 min y me vuelvo a lanzar"; sleep $MAX; exit 0
+          fi
+          [ $OBJ -gt $AHORA ] && { echo "Esperando $((OBJ - AHORA)) s hasta las $(date -d @$OBJ +%H:%M)"; sleep $((OBJ - AHORA)); }
+          git pull -q
+          F=ordenes/$P.json
+          if [ -f "$F" ]; then echo "La orden ya la dejó otro proceso"; exit 0; fi
+          jq -n --arg p "$P" '{publicacion:$p, piezas:"educativo,anuncio", redes:"facebook,instagram,historia_marca,historia_personal"}' > "$F"
+          git config user.name "Robot anuncios"; git config user.email "robot@users.noreply.github.com"
+          git add "$F" && git commit -qm "Orden: publicar $P (reloj)"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 5; done
+          echo "Orden $F enviada a las $(date +%H:%M)"
+      - name: Volver a lanzar el reloj
+        if: always()
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        run: |
+          curl -sf -X POST -H "Authorization: Bearer $ADS_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/dispatches -d '{"event_type":"reloj"}' && echo "Reloj relanzado"
