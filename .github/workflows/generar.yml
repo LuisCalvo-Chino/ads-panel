@@ -150,10 +150,10 @@ jobs:
             - guion.json según ads/plantillas/README.md: "estilo" (1 a 5), "lineas" (8 a 10 frases + "" al final), "escenas" (5 a 6, empieza con portada,
               cubren todas las líneas en orden; usa "icono" de la lista de la marca, NUNCA emojis; títulos ≤ 28 caracteres), "musica" (un archivo de ads/video/public/musica/ distinto al del último educativo del historial si se sabe).
               Voz: presentadora tica, VOSEO costarricense (vos, tenés, mirá, sabés), conversacional, con expresiones naturales. La voz nunca
-              dice "PC" ni el nombre de la marca (usar "compu"). Duración objetivo 45 a 55 s (aprox. 110 a 135 palabras en total).
+              dice "PC" ni el nombre de la marca (usar "compu"). El video completo debe durar 45 a 55 s: la intro del logo y el cierre suman unos 5 s, así que la voz debe durar 40 a 49 s (aprox. 95 a 115 palabras en total).
             - post.json: {"tema", "servicio_relacionado", "estilo", "texto" (DE USTED, con el dato y 'Fuentes: ...' con los nombres, máximo un emoji), "hashtags" (máximo 3), "fuentes": [urls]}
             - Corre: bash ads/herramientas/hacer_video.sh ads/cola/${{ steps.dia.outputs.dia }}/educativo
-              Debe imprimir una duración entre 45 y 59 s (las historias no aceptan más de 60 s); si no, acorta el guion y repite.
+              Debe imprimir una duración entre 45 y 55 s (regla de Chino); si pasa de 55 s, acorta el guion y repite.
               También comprueba la SINCRONÍA (regla de Chino): escucha el video terminado y falla si la voz, los subtítulos y las escenas
               no coinciden. Si falla, revisa sincronia.txt y el guion (cifras o siglas que la voz lee distinto, p. ej. escribe "tres, dos, uno"
               tal como se dice) y vuelve a correrlo. No dejes en cola un video que no pasó esta revisión.
