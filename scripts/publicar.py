@@ -13,7 +13,9 @@ import requests
 G = "https://graph.facebook.com"
 GV = "https://graph-video.facebook.com"
 PAGE = "942880822251440"
-IG = {"instagram": "17841437227036504", "historia_personal": "17841401222588241"}
+# instagram = feed permanente de la marca; historia_* = historias (marca y personal de Chino)
+IG = {"instagram": "17841437227036504", "historia_marca": "17841437227036504",
+      "historia_personal": "17841401222588241"}
 TOKEN = os.environ["META_TOKEN"]
 
 
@@ -66,7 +68,7 @@ def fb(pieza, post, archivo, ptoken):
 def ig(red, pieza, post, url):
     cuenta = IG[red]
     datos = {"access_token": TOKEN}
-    if red == "historia_personal":
+    if red.startswith("historia_"):
         datos["media_type"] = "STORIES"
         datos["video_url" if pieza == "educativo" else "image_url"] = url
     elif pieza == "educativo":
@@ -111,7 +113,7 @@ def main():
                     res = fb(pieza, post, local, ptoken)
                 else:
                     nombre = "educativo.mp4" if pieza == "educativo" else (
-                        "anuncio-historia.jpg" if red == "historia_personal" else "anuncio-feed.jpg")
+                        "anuncio-historia.jpg" if red.startswith("historia_") else "anuncio-feed.jpg")
                     res = ig(red, pieza, post, f"{base}/{nombre}")
                 res["fecha"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
                 print(f"{clave}: publicado {res.get('enlace')}")

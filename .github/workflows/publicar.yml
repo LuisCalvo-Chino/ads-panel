@@ -10,7 +10,7 @@ on:
     inputs:
       dia: {description: "Día (AAAA-MM-DD)", required: true}
       piezas: {description: "educativo,anuncio", required: true, default: "educativo,anuncio"}
-      redes: {description: "facebook,instagram,historia_personal", required: true, default: "facebook,instagram"}
+      redes: {description: "facebook,instagram,historia_marca,historia_personal", required: true, default: "facebook,instagram"}
       mover: {description: "Pasar el día a historial al terminar", required: false, default: "false"}
 permissions:
   contents: read
@@ -52,7 +52,7 @@ jobs:
           fi
           [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Día inválido"; exit 1; }
           [[ "$PIEZAS" =~ ^(educativo|anuncio)(,(educativo|anuncio))?$ ]] || { echo "Piezas inválidas"; exit 1; }
-          [[ "$REDES" =~ ^(facebook|instagram|historia_personal)(,(facebook|instagram|historia_personal))*$ ]] || { echo "Redes inválidas"; exit 1; }
+          [[ "$REDES" =~ ^(facebook|instagram|historia_marca|historia_personal)(,(facebook|instagram|historia_marca|historia_personal))*$ ]] || { echo "Redes inválidas"; exit 1; }
           echo "dia=$DIA" >> "$GITHUB_OUTPUT"; echo "piezas=$PIEZAS" >> "$GITHUB_OUTPUT"
           echo "redes=$REDES" >> "$GITHUB_OUTPUT"; echo "mover=$MOVER" >> "$GITHUB_OUTPUT"
       - name: Revisar que se pueda publicar
@@ -60,8 +60,11 @@ jobs:
           DIA: ${{ steps.orden.outputs.dia }}
           PIEZAS: ${{ steps.orden.outputs.piezas }}
         run: |
-          C=priv/cola/$DIA
-          [ -d "$C" ] || { echo "No existe $C"; exit 1; }
+          # Un día ya publicado (en historial) se puede completar, p. ej. con historias que faltaron
+          if [ -d priv/cola/$DIA ]; then CARPETA=cola/$DIA; else CARPETA=historial/dias/$DIA; fi
+          C=priv/$CARPETA
+          [ -d "$C" ] || { echo "No existe el día $DIA"; exit 1; }
+          echo "CARPETA=$CARPETA" >> "$GITHUB_ENV"
           [ "$(jq -r '.pausado' priv/control/pausa.json)" = "true" ] && { echo "Publicación en PAUSA"; exit 1; }
           [ "$(jq -r '.prueba // false' $C/revision.json)" = "true" ] && { echo "Es un post de prueba: no se publica"; exit 1; }
           for P in ${PIEZAS//,/ }; do
@@ -75,7 +78,7 @@ jobs:
         env:
           DIA: ${{ steps.orden.outputs.dia }}
         run: |
-          C=priv/cola/$DIA; M=docs/media/$DIA
+          C=priv/$CARPETA; M=docs/media/$DIA
           mkdir -p $M
           if [ -f $C/educativo/video.mp4 ]; then cp $C/educativo/video.mp4 $M/educativo.mp4; fi
           for n in feed historia; do
@@ -107,7 +110,7 @@ jobs:
           DIA: ${{ steps.orden.outputs.dia }}
         run: |
           set +e
-          python3 scripts/publicar.py priv/cola/$DIA $DIA ${{ steps.orden.outputs.piezas }} ${{ steps.orden.outputs.redes }} ${{ steps.media.outputs.base }}
+          python3 scripts/publicar.py priv/$CARPETA $DIA ${{ steps.orden.outputs.piezas }} ${{ steps.orden.outputs.redes }} ${{ steps.media.outputs.base }}
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
       - name: Guardar resultado en el historial
         if: always() && steps.orden.outputs.dia != ''
@@ -116,7 +119,8 @@ jobs:
           MOVER: ${{ steps.orden.outputs.mover }}
           CODIGO: ${{ steps.pub.outputs.codigo }}
         run: |
-          cd priv; C=cola/$DIA
+          [ -n "$CARPETA" ] || exit 0
+          cd priv; C=$CARPETA
           [ -f $C/publicado.json ] || exit 0
           if [ -f $C/educativo/post.json ]; then
             jq --arg d "$DIA" --slurpfile p $C/publicado.json '{dia:$d, tema, servicio_relacionado, fuentes, publicado:($p[0]|with_entries(select(.key|startswith("educativo"))))}' $C/educativo/post.json > historial/educativos/$DIA.json
@@ -124,7 +128,7 @@ jobs:
           if [ -f $C/anuncio/post.json ]; then
             jq --arg d "$DIA" --slurpfile p $C/publicado.json '{dia:$d, servicio, publico, angulo:(.angulo // null), publicado:($p[0]|with_entries(select(.key|startswith("anuncio"))))}' $C/anuncio/post.json > historial/anuncios/$DIA.json
           fi
-          if [ "$MOVER" = "true" ] && [ "$CODIGO" = "0" ]; then
+          if [ "$MOVER" = "true" ] && [ "$CODIGO" = "0" ] && [ "${C#cola/}" != "$C" ]; then
             mkdir -p historial/dias && git mv $C historial/dias/$DIA
           fi
           git config user.name "Robot anuncios"; git config user.email "robot@users.noreply.github.com"
