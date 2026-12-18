@@ -57,6 +57,16 @@ jobs:
           rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo /tmp/sube/anuncio && cp cola/$P/educativo/video.mp4 cola/$P/educativo/voz-*.mp3 /tmp/sube/educativo/
           cp cola/$P/anuncio/banner-*.png /tmp/sube/anuncio/
           bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/sube $P
+      - name: Guardar la voz aunque algo falle (para no volver a gastar Gemini)
+        if: failure()
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+          P: ${{ steps.p.outputs.p }}
+        run: |
+          cd ads
+          ls cola/$P/educativo/voz-*.mp3 >/dev/null 2>&1 || exit 0
+          rm -rf /tmp/voz && mkdir -p /tmp/voz/educativo && cp cola/$P/educativo/voz-*.mp3 /tmp/voz/educativo/
+          bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/voz $P
       - name: Avisar al celular
         if: always()
         env:
