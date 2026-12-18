@@ -1,0 +1,41 @@
+name: Mensaje para compartir (reenviar)
+# Vuelve a mandar al celular el mensaje para grupos de WhatsApp de una publicación ya hecha.
+# Orden: ordenes/compartir-<publicación>.json {"publicacion": "AAAA-MM-DD-am"}
+# El video se toma de la rama media del repo privado en compartir/<publicación>/ (si está) y se borra después.
+on:
+  push:
+    paths: ["ordenes/compartir-*.json"]
+permissions:
+  contents: read
+jobs:
+  compartir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Leer la orden
+        id: p
+        run: |
+          F=$(git diff --name-only HEAD~1 HEAD -- 'ordenes/compartir-*.json' | tail -1)
+          P=$(jq -r .publicacion "$F")
+          [[ "$P" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida"; exit 1; }
+          echo "p=$P" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: main/ChinoPCMasterWebSite
+          token: ${{ secrets.ADS_TOKEN }}
+          path: priv
+      - name: Enviar
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          P: ${{ steps.p.outputs.p }}
+        run: |
+          mkdir -p /tmp/c
+          bash priv/herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads compartir/$P /tmp/c || true
+          V=$(find /tmp/c -name '*.mp4' | head -1)
+          python3 scripts/compartir.py priv/historial/educativos/$P.json - "$V"
+          [ -n "$V" ] && (cd priv && bash herramientas/media.sh borrar LuisCalvo-Chino/chino-pc-master-ads compartir/$P) || true

@@ -8,7 +8,7 @@ name: Publicar en Facebook e Instagram
 # y pide al generador la siguiente publicación.
 on:
   push:
-    paths: ["ordenes/*.json", "!ordenes/generar-*.json", "!ordenes/video-*.json"]
+    paths: ["ordenes/*.json", "!ordenes/generar-*.json", "!ordenes/video-*.json", "!ordenes/compartir-*.json"]
   workflow_dispatch:
     inputs:
       publicacion: {description: "Publicación (AAAA-MM-DD-am o -pm)", required: true}
@@ -103,6 +103,15 @@ jobs:
           set +e
           python3 scripts/publicar.py priv/cola/$P $P $PIEZAS $REDES ${{ steps.media.outputs.base }}
           echo "codigo=$?" >> "$GITHUB_OUTPUT"
+      - name: Mensaje para compartir en WhatsApp (al celular, con el video)
+        if: always() && steps.orden.outputs.p != ''
+        continue-on-error: true
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          C=priv/cola/$P
+          [ -f $C/publicado.json ] && [ -f $C/educativo/post.json ] || exit 0
+          python3 scripts/compartir.py $C/educativo/post.json $C/publicado.json $C/educativo/video.mp4
       - name: Historial y limpieza
         if: always() && steps.orden.outputs.p != ''
         env:
