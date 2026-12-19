@@ -98,6 +98,7 @@ jobs:
           service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
           token_format: access_token
       - name: Claude crea el contenido
+        id: claude
         if: steps.existe.outputs.si != '1'
         uses: anthropics/claude-code-action@v1
         env:
@@ -166,6 +167,17 @@ jobs:
             - Deja en ads/cola/${{ steps.dia.outputs.dia }}/resumen.txt dos líneas: qué anuncio y qué tema elegiste y por qué.
             - No hagas git commit ni push (el flujo lo hace; los videos y banners se guardan aparte, no en git).
               Nunca publiques en redes ni toques secretos. No modifiques ads/video/src.
+      - name: Traer el medidor de consumo
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          path: panel
+      - name: Medir consumo de Claude (sin secretos)
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        run: bash panel/scripts/medir_consumo.sh "${{ steps.claude.outputs.execution_file }}" "generar ${{ steps.dia.outputs.dia }}"
       - name: Verificar y guardar en el repo privado
         if: steps.existe.outputs.si != '1'
         working-directory: ads

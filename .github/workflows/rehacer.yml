@@ -55,6 +55,7 @@ jobs:
           service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
           token_format: access_token
       - name: Claude rehace la pieza
+        id: claude
         uses: anthropics/claude-code-action@v1
         env:
           GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
@@ -75,6 +76,10 @@ jobs:
             5. Revisa tu trabajo: extrae 2 o 3 fotogramas del video con ffmpeg y mira los PNG del banner; corrige si algo se ve mal (texto cortado, pegado al borde, encimado).
             6. En revision.json, para cada pieza rehecha deja: "estado": "pendiente", "comentario": "", "revisado": null, "rechazo_anterior": <el comentario de Chino>, "rehecho": <en una frase, qué cambiaste>.
             7. No hagas git commit ni push (el flujo lo hace). Nunca publiques en redes ni toques secretos.
+      - name: Medir consumo de Claude (sin secretos)
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        run: bash scripts/medir_consumo.sh "${{ steps.claude.outputs.execution_file }}" "rehacer ${{ steps.dia.outputs.dia }}"
       - name: Guardar en el repo privado
         working-directory: ads
         run: |
