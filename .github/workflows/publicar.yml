@@ -72,6 +72,40 @@ jobs:
             [ "$(jq -r '.prueba // false' $C/$X/post.json)" = "true" ] && { echo "$X es de prueba: no se publica"; exit 1; }
             echo "$X: $E"
           done
+      - name: Revisión final de precio y errores (sin IA ni red)
+        # Reglas de Chino (19/12/2026), con la versión final de los archivos:
+        # sin errores → sale como siempre · con ERROR y pendiente → se retiene hasta que la apruebe ·
+        # precio distinto al catálogo o {PRECIO} sin reemplazar → no sale nunca, aunque esté aprobada · los AVISO no frenan.
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          C=priv/cola/$P
+          [ -f priv/herramientas/revisar_publicar.py ] || { echo "Sin revisión final en el repo privado: se publica como siempre"; exit 0; }
+          set +e; python3 priv/herramientas/revisar_publicar.py $C $PIEZAS; R=$?; set -e
+          # Solo 10 (retener) y 20 (bloquear) frenan. Cualquier otra falla de la revisión misma no hace perder el horario.
+          [ $R = 10 ] || [ $R = 20 ] || { [ $R = 0 ] || echo "La revisión final falló (código $R): se publica como siempre"; exit 0; }
+          echo "RETENIDA=1" >> "$GITHUB_ENV"
+          MOT=$(tail -n +2 $C/decision.txt | head -c 800)
+          if [ $R = 20 ]; then
+            T="Bloqueada: $P no salió"
+            MSG="El precio no coincide con el catálogo (o quedó {PRECIO} sin reemplazar). No saldrá hasta que se corrija: rechácela en el panel con un comentario para que se rehaga y luego apruébela.
+          $MOT"
+          else
+            T="Retenida: $P no salió"
+            MSG="Tiene errores. No saldrá hasta que la apruebe en el panel; al aprobarla se publica de inmediato.
+          $MOT"
+          fi
+          # Registro de la retención (lo usa el aviso del panel para publicarla cuando Chino la apruebe).
+          ( cd priv
+            jq -n --arg p "$P" --arg t "$([ $R = 20 ] && echo bloqueada || echo retenida)" --arg piezas "$PIEZAS" --arg redes "$REDES" \
+              --arg m "$MOT" --arg f "$(TZ=America/Costa_Rica date -Iseconds)" \
+              '{publicacion:$p, tipo:$t, piezas:$piezas, redes:$redes, motivos:$m, fecha:$f}' > cola/$P/retenida.json
+            git config user.name "Robot anuncios"; git config user.email "robot@users.noreply.github.com"
+            git add cola/$P/retenida.json && git commit -qm "Retenida: $P (revisión final)" || true
+            for i in 1 2 3 4; do git pull -q --rebase --autostash && git push -q && break; sleep 5; done ) || echo "No se pudo guardar el registro de la retención"
+          [ -n "$NTFY_TOPIC" ] && curl -s -H "Title: $T" -H "Tags: no_entry" -H "Priority: high" -H "Click: https://ads.chinopcmaster.com" \
+            -d "$MSG" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+          echo "$T"; exit 1
       - name: Preparar archivos públicos
         id: media
         run: |
@@ -150,6 +184,7 @@ jobs:
           CODIGO: ${{ steps.pub.outputs.codigo }}
         run: |
           [ -n "$NTFY_TOPIC" ] || exit 0
+          [ "$RETENIDA" = "1" ] && { echo "Retenida: el aviso ya salió en la revisión final"; exit 1; }
           F=priv/historial/anuncios/$P.json
           if [ "$CODIGO" = "0" ]; then T="Publicado $P"; G=white_check_mark
             MSG=$(cat priv/historial/educativos/$P.json priv/historial/anuncios/$P.json 2>/dev/null | jq -rs '[.[].publicado | to_entries[] | "\(.key): \(.value.enlace // .value.omitido // .value.error)"] | join("\n")')

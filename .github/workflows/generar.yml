@@ -97,6 +97,26 @@ jobs:
           workload_identity_provider: projects/628367177823/locations/global/workloadIdentityPools/github/providers/ads-panel
           service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
           token_format: access_token
+      - name: Traer la configuración de Claude y el medidor
+        if: steps.existe.outputs.si != '1'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            config
+          path: panel
+      - name: Leer la configuración de Claude (config/claude.env)
+        id: cfg
+        if: steps.existe.outputs.si != '1'
+        run: |
+          # Si el archivo no se puede leer, se usan los mismos valores de siempre (nunca frena la publicación).
+          MODELO_CLAUDE=claude-sonnet-5-5; MAX_TURNOS_GENERAR=60
+          [ -f panel/config/claude.env ] && . panel/config/claude.env
+          [[ "$MODELO_CLAUDE" =~ ^claude-[a-z0-9.-]+$ ]] || MODELO_CLAUDE=claude-sonnet-5-5
+          [[ "$MAX_TURNOS_GENERAR" =~ ^[0-9]+$ ]] || MAX_TURNOS_GENERAR=60
+          echo "modelo=$MODELO_CLAUDE" >> "$GITHUB_OUTPUT"; echo "turnos=$MAX_TURNOS_GENERAR" >> "$GITHUB_OUTPUT"
+          echo "Modelo: $MODELO_CLAUDE · máximo $MAX_TURNOS_GENERAR turnos"
       - name: Claude crea el contenido
         id: claude
         if: steps.existe.outputs.si != '1'
@@ -107,7 +127,8 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           claude_args: >-
-            --max-turns 120
+            --model ${{ steps.cfg.outputs.modelo }}
+            --max-turns ${{ steps.cfg.outputs.turnos }}
             --allowedTools "Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch"
           prompt: |
             Eres el generador de contenido diario de Chino PC Master (servicios IT en Costa Rica para hogares y pymes;
@@ -130,14 +151,16 @@ jobs:
                  Elige según el tema (ej. 4 ilustración para hogar, 2 profundidad o 3 neón para redes, 5 claro para algo sereno).
 
             ANUNCIO (carpeta anuncio/)
-            - Vende un servicio o combo del catálogo. Precio SOLO si en el catálogo "¿Anunciar con precio?" es "Sí" (precio fijo, sin repuestos, ≤ ₡100.000),
-              copiado exacto. Si no, sin precio y "Cotice gratis por WhatsApp". Nunca inventes precios, promociones ni plazos.
+            - Vende un servicio o combo del catálogo. Precio SOLO si en el catálogo "¿Anunciar con precio?" es "Sí" (precio fijo, sin repuestos, ≤ ₡100.000).
+              Si no, sin precio y "Cotice gratis por WhatsApp". Nunca inventes precios, promociones ni plazos.
+              TÚ NUNCA ESCRIBES UN PRECIO: en el texto de post.json pon la marca {PRECIO} donde vaya el precio, y en banner.json no pongas
+              "precio" ni "precioSeparado". hacer_banner.sh corre ads/herramientas/precio.py, que copia el precio exacto del catálogo.
               Con repuestos: "según disponibilidad del repuesto". El respaldo de información nunca va dentro de combos.
             - Trato al cliente siempre de USTED (nunca "tú", nunca voseo en el anuncio). Hogar: simple, sin tecnicismos. Pyme: ahorro, tiempo y continuidad del negocio.
             - post.json: {"servicio": "<código y nombre>", "publico": "hogar|pyme", "angulo": "<idea central en pocas palabras>",
               "texto": "<texto del post, máximo UN emoji, que termine con 'Escríbame al 6200 5921'>", "hashtags": [máximo 3, bien escogidos para el tema; uno puede ser #ChinoPCMaster],
               "whatsapp": "https://wa.me/50662005921?text=<mensaje ya escrito, url-encoded, que identifique la oferta>"}
-            - banner.json según ads/plantillas/README.md (estilo, etiqueta, titulo con *resaltado*, subtitulo, incluye ≤5 con "iconos" de la marca, precio y precioSeparado solo si aplica, nota). Nunca emojis en el banner.
+            - banner.json según ads/plantillas/README.md (estilo, etiqueta, titulo con *resaltado*, subtitulo, incluye ≤5 con "iconos" de la marca, nota). Sin precio ni precioSeparado (los pone precio.py). Nunca emojis en el banner.
             - Corre: bash ads/herramientas/hacer_banner.sh ads/cola/${{ steps.dia.outputs.dia }}/anuncio
             - Mira con Read banner-historia.png (y banner-feed.png, que solo se crea si el anuncio NO lleva precio). Nada cortado, encimado ni pegado al borde (margen inferior amplio en feed). Corrige y repite si hace falta.
 
@@ -164,16 +187,12 @@ jobs:
             - ads/cola/${{ steps.dia.outputs.dia }}/revision.json:
               {"generado": "<fecha ISO con -06:00>", "anuncio": {"estado":"pendiente","comentario":"","revisado":null},
                "educativo": {"estado":"pendiente","comentario":"","revisado":null}}
+            - Corre: python3 ads/herramientas/validar.py ads/cola/${{ steps.dia.outputs.dia }}
+              Corrige todo lo que diga ERROR y vuelve a correrlo hasta que diga "bien". Los AVISO se miran con criterio.
+              Si una fuente da AVISO porque bloquea robots o el acceso automático, NO la cambies solo por eso: a Chino le llega el aviso.
             - Deja en ads/cola/${{ steps.dia.outputs.dia }}/resumen.txt dos líneas: qué anuncio y qué tema elegiste y por qué.
             - No hagas git commit ni push (el flujo lo hace; los videos y banners se guardan aparte, no en git).
               Nunca publiques en redes ni toques secretos. No modifiques ads/video/src.
-      - name: Traer el medidor de consumo
-        if: always() && steps.claude.outcome != 'skipped'
-        continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          sparse-checkout: scripts
-          path: panel
       - name: Medir consumo de Claude (sin secretos)
         if: always() && steps.claude.outcome != 'skipped'
         continue-on-error: true
@@ -190,6 +209,13 @@ jobs:
             echo "Falta $D/anuncio/banner-feed.png (anuncio sin precio)"; exit 1
           fi
           jq -e . $D/revision.json $D/anuncio/post.json $D/educativo/post.json > /dev/null
+          # Precio exacto del catálogo (sin IA). Si no coincide, se corrige y se vuelve a dibujar el banner.
+          if ! python3 herramientas/precio.py $D/anuncio --revisar; then
+            echo "El precio no coincidía con el catálogo: se corrige y se rehace el banner"
+            bash herramientas/hacer_banner.sh $D/anuncio || echo "No se pudo corregir el precio (la validación avisa)"
+          fi
+          # Validación sin IA (precio, formato, hashtags, emojis, fuentes). No frena la publicación: avisa.
+          python3 herramientas/validar.py $D || echo "La validación encontró errores (se avisa a Chino)"
           ADS_TOKEN="${{ secrets.ADS_TOKEN }}" bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads $D ${{ steps.dia.outputs.dia }}
           git config user.name "LuisCalvo-Chino"
           git config user.email "60270712+LuisCalvo-Chino@users.noreply.github.com"
@@ -207,8 +233,22 @@ jobs:
           if [ "$OK" = "success" ]; then
             R=$(head -c 400 ads/cola/$DIA/resumen.txt 2>/dev/null || true)
             H=$([ "${DIA##*-}" = "am" ] && echo "10:00 a.m." || echo "6:00 p.m.")
-            curl -s -H "Title: Lista para revisar: $DIA" -H "Tags: eyes" -H "Click: https://ads.chinopcmaster.com" \
-              -d "Sale el ${DIA%-*} a las $H. Revísela en el panel; si no responde, se publica sola. $R" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+            VT=ads/cola/$DIA/validacion.txt
+            # Errores y avisos de la validación (p. ej. una fuente que bloquea robots). Los guiones largos no se mandan.
+            V=$(grep -E '^(ERROR|AVISO)' $VT 2>/dev/null | grep -vE '^AVISO: guion: ' | head -c 800 || true)
+            if grep -q '^ERROR DE PRECIO' $VT 2>/dev/null; then
+              T="Corregir precio: $DIA"; PR=high
+              X="Tiene un precio que no coincide con el catálogo. No saldrá hasta que se corrija: rechácela en el panel con un comentario y luego apruébela."
+            elif grep -q '^ERROR' $VT 2>/dev/null; then
+              T="Revise y apruebe: $DIA"; PR=high
+              X="Tiene errores. No saldrá hasta que la apruebe (estaba para el ${DIA%-*} a las $H)."
+            else
+              T="Lista para revisar: $DIA"; PR=default
+              X="Sale el ${DIA%-*} a las $H. Revísela en el panel; si no responde, se publica sola."
+            fi
+            curl -s -H "Title: $T" -H "Tags: eyes" -H "Priority: $PR" -H "Click: https://ads.chinopcmaster.com" \
+              -d "$X $R${V:+
+            $V}" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
           else
             curl -s -H "Title: Problema al generar ($DIA)" -H "Tags: warning" -d "No se pudo crear el contenido de $DIA. Claude lo va a revisar." "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
           fi

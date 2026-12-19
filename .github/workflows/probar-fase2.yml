@@ -1,0 +1,139 @@
+name: Probar fase 2 (solo ramas, sin publicar)
+# Prueba precio.py, validar.py, la revisión final de publicar.yml y la publicación tras aprobar una retenida,
+# con copias en pruebas/ y repos locales de mentira. Solo corre en ramas claude/** al cambiar pruebas/orden-fase2.json.
+# No publica nada, no manda avisos y no toca cola/ en GitHub.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pruebas/orden-fase2.json"]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: panel
+      - uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.ADS_TOKEN }}
+          path: ads
+      - name: Traer la cola real de producción (solo lectura, sin credenciales guardadas)
+        uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: main/ChinoPCMasterWebSite
+          token: ${{ secrets.ADS_TOKEN }}
+          persist-credentials: false
+          path: prod
+      - name: 1. config/claude.env
+        run: |
+          . panel/config/claude.env; echo "Modelo: $MODELO_CLAUDE · generar $MAX_TURNOS_GENERAR · rehacer $MAX_TURNOS_REHACER"
+      - name: 2. Publicaciones ya aprobadas pasan la validación (con red)
+        working-directory: ads
+        run: for d in pruebas/2026-*; do python3 herramientas/validar.py $d | grep -E 'ERROR|fuente|RESULTADO'; done
+      - name: 3. Armar los casos (copias de 2026-12-19-pm)
+        run: |
+          mkdir -p /tmp/casos && python3 - ads/pruebas/2026-12-19-pm /tmp/casos <<'P'
+          import json, shutil, sys
+          src, T = sys.argv[1], sys.argv[2]
+          def j(d, f): return json.load(open(f'{d}/{f}'))
+          def w(d, f, o): json.dump(o, open(f'{d}/{f}', 'w'), ensure_ascii=False)
+          def caso(n, est, cambio=None):
+              d = f'{T}/{n}'; shutil.copytree(src, d)
+              w(d, 'revision.json', {"anuncio": {"estado": est, "comentario": "", "revisado": None}, "educativo": {"estado": est, "comentario": "", "revisado": None}})
+              if cambio: cambio(d)
+          def error_no_precio(d):
+              p = j(d, 'anuncio/post.json'); p['hashtags'] += ['#Uno', '#Dos']; w(d, 'anuncio/post.json', p)
+          def precio_texto(d):
+              p = j(d, 'anuncio/post.json'); p['texto'] = p['texto'].replace('₡15.000', '₡12.000'); w(d, 'anuncio/post.json', p)
+          def marca(d):
+              p = j(d, 'anuncio/post.json'); p['texto'] = p['texto'].replace('₡15.000', '{PRECIO}'); w(d, 'anuncio/post.json', p)
+          def robots(d):
+              p = j(d, 'educativo/post.json'); p['fuentes'] = ['http://127.0.0.1:8765/articulo']; w(d, 'educativo/post.json', p)
+          def f404(d):
+              open(d + '/validacion.txt', 'w').write("fuente error: " + j(d, 'educativo/post.json')['fuentes'][0] + " (HTTP 404)\n")
+          caso('1-limpia-sin-respuesta', 'pendiente')
+          caso('2-error-sin-respuesta', 'pendiente', error_no_precio)
+          caso('3-error-no-precio-aprobada', 'aprobado', error_no_precio)
+          caso('4-precio-falso-texto-aprobada', 'aprobado', precio_texto)
+          caso('5-marca-PRECIO-aprobada', 'aprobado', marca)
+          caso('6-fuente-bloquea-robots-sin-respuesta', 'pendiente', robots)
+          caso('7-fuente-404-guardada-sin-respuesta', 'pendiente', f404)
+          P
+          ls /tmp/casos
+      - name: 4. Fuente que bloquea robots (servidor local que responde 403)
+        env:
+          VALIDAR_PERMITIR_HTTP_LOCAL: "1"
+        run: |
+          python3 - <<'P' &
+          from http.server import BaseHTTPRequestHandler, HTTPServer
+          class H(BaseHTTPRequestHandler):
+              def do_GET(self):
+                  if self.path == '/robots.txt':
+                      self.send_response(200); self.end_headers(); self.wfile.write(b"User-agent: *\nDisallow: /\n")
+                  else:
+                      self.send_response(403); self.end_headers(); self.wfile.write(b"Forbidden")
+              def log_message(self, *a): pass
+          HTTPServer(('127.0.0.1', 8765), H).serve_forever()
+          P
+          sleep 2
+          C=/tmp/casos/6-fuente-bloquea-robots-sin-respuesta
+          python3 ads/herramientas/validar.py $C && echo "BIEN: la validación no la rechaza (solo avisa)" || { echo "MAL: la rechazó"; exit 1; }
+          grep -q 'AVISO: fuente: http://127.0.0.1:8765/articulo bloquea' $C/validacion.txt && echo "BIEN: dio el aviso de la fuente" || { echo "MAL: no avisó"; exit 1; }
+      - name: 5. Revisión final de publicar.yml (el paso real, con repos locales; no publica ni avisa)
+        env:
+          VALIDAR_PERMITIR_HTTP_LOCAL: "1"
+        run: |
+          set -u
+          # El paso tal cual está en publicar.yml de esta rama
+          python3 -c "import yaml,sys; w=yaml.safe_load(open('panel/.github/workflows/publicar.yml')); print([s for s in w['jobs']['publicar']['steps'] if s.get('name','').startswith('Revisión final')][0]['run'])" > /tmp/paso.sh
+          espera() { case "$1" in 1-*|3-*|6-*) echo 0;; *) echo 1;; esac; }
+          falla=0
+          for C in /tmp/casos/*; do
+            n=$(basename $C)
+            # Repo privado de mentira: un clon local con su "origin" también local (el push no sale de la máquina).
+            rm -rf /tmp/sim && mkdir -p /tmp/sim && git init -q --bare /tmp/sim/origen.git
+            git clone -q /tmp/sim/origen.git /tmp/sim/priv 2>/dev/null
+            mkdir -p /tmp/sim/priv/cola /tmp/sim/priv/herramientas
+            cp -r ads/herramientas/* /tmp/sim/priv/herramientas/; cp ads/.gitignore /tmp/sim/priv/; cp -r ads/catalogo ads/video /tmp/sim/priv/ 2>/dev/null || true
+            cp -r $C /tmp/sim/priv/cola/2099-12-31-pm
+            (cd /tmp/sim/priv && git -c user.name=t -c user.email=t@t add -A >/dev/null && git -c user.name=t -c user.email=t@t commit -qm base && git push -q -u origin HEAD 2>/dev/null)
+            (cd /tmp/sim && export P=2099-12-31-pm PIEZAS=educativo,anuncio REDES=facebook,instagram NTFY_TOPIC="" GITHUB_ENV=/tmp/sim/env; touch env; if bash -e /tmp/paso.sh > salida.txt 2>&1; then echo 0 > codigo; else echo $? > codigo; fi)
+            c=$(cat /tmp/sim/codigo); r=$(grep -h RETENIDA /tmp/sim/env || true); ret=$(ls /tmp/sim/priv/cola/2099-12-31-pm/retenida.json 2>/dev/null && jq -r .tipo /tmp/sim/priv/cola/2099-12-31-pm/retenida.json || true)
+            esperado=$(espera $n); res=$([ "$c" = 0 ] && echo "SALE" || echo "NO SALE ($ret)")
+            ok=$([ "$([ $c = 0 ] && echo 0 || echo 1)" = "$esperado" ] && echo BIEN || echo MAL)
+            echo "$ok · $n → $res"; sed 's/^/      /' /tmp/sim/salida.txt | grep -vE '^\s*$' | head -6
+            [ $ok = BIEN ] || falla=1
+          done
+          exit $falla
+      - name: 6. Al aprobar una retenida, se pide publicarla (aviso-rechazo.yml con GitHub de mentira)
+        run: |
+          python3 -c "import yaml; w=yaml.safe_load(open('ads/.github/workflows/aviso-rechazo.yml')); print(w['jobs']['avisar']['steps'][1]['run'])" > /tmp/aviso.sh
+          rm -rf /tmp/av && mkdir -p /tmp/av/bin && cd /tmp/av && git init -q r && cd r
+          mkdir -p cola/2099-12-31-pm
+          echo '{"anuncio":{"estado":"pendiente"},"educativo":{"estado":"pendiente"}}' > cola/2099-12-31-pm/revision.json
+          echo '{"publicacion":"2099-12-31-pm","tipo":"retenida","piezas":"educativo,anuncio","redes":"facebook,instagram,historia_marca,historia_personal"}' > cola/2099-12-31-pm/retenida.json
+          git add -A && git -c user.name=t -c user.email=t@t commit -qm a
+          echo '{"anuncio":{"estado":"aprobado"},"educativo":{"estado":"aprobado"}}' > cola/2099-12-31-pm/revision.json
+          git -c user.name=t -c user.email=t@t commit -qam "Panel: aprobado"
+          # curl de mentira: anota la llamada y responde como GitHub
+          printf '#!/bin/bash\necho "$@" >> /tmp/av/llamadas\nfor a in "$@"; do case "$a" in @*) cat "${a#@}" > /tmp/av/cuerpo.json;; esac; done\necho "{\\"sha\\":\\"abc123\\"}"\n' > /tmp/av/bin/curl; chmod +x /tmp/av/bin/curl
+          PATH=/tmp/av/bin:$PATH ADS_TOKEN=falso bash -e /tmp/aviso.sh
+          grep -q 'PUT' /tmp/av/llamadas && echo "BIEN: pidió publicarla" || { echo "MAL: no pidió publicar"; exit 1; }
+          jq -r .content /tmp/av/cuerpo.json | base64 -d; echo
+          # Si solo aprueba una pieza, no se publica todavía
+          rm -f /tmp/av/llamadas; echo '{"anuncio":{"estado":"aprobado"},"educativo":{"estado":"pendiente"}}' > cola/2099-12-31-pm/revision.json
+          git -c user.name=t -c user.email=t@t commit -qam "Panel: una pieza"
+          PATH=/tmp/av/bin:$PATH ADS_TOKEN=falso bash -e /tmp/aviso.sh
+          grep -q 'PUT' /tmp/av/llamadas 2>/dev/null && { echo "MAL: publicó con una pieza pendiente"; exit 1; } || echo "BIEN: con una pieza pendiente no se publica"
+      - name: 7. La publicación de hoy 6:00 p.m. (cola real de producción) pasa la revisión final
+        run: |
+          for P in $(ls prod/cola); do
+            cp -r prod/cola/$P /tmp/hoy-$P
+            python3 ads/herramientas/revisar_publicar.py /tmp/hoy-$P educativo,anuncio && echo "BIEN: $P sale normal" || { echo "MAL: $P quedaría retenida"; exit 1; }
+          done
