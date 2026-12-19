@@ -58,8 +58,8 @@
   .center { min-height: 92vh; display:flex; align-items:center; justify-content:center; padding:16px; }
   .login { width: 100%; max-width: 420px; text-align:center; background: linear-gradient(160deg, rgba(0,71,171,.35), rgba(2,33,90,.55)), rgba(33,33,33,.9); }
   .login img { width: 280px; max-width:80%; margin: 4px auto 10px; display:block; }
-  input, textarea { width:100%; font: inherit; color: var(--texto); background:var(--negro); border:1px solid var(--borde); border-radius:10px; padding:12px 14px; }
-  input:focus, textarea:focus { outline: none; border-color: var(--cian); box-shadow: 0 0 0 2px rgba(0,255,255,.25); }
+  input, textarea, select { width:100%; font: inherit; color: var(--texto); background:var(--negro); border:1px solid var(--borde); border-radius:10px; padding:12px 14px; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--cian); box-shadow: 0 0 0 2px rgba(0,255,255,.25); }
   .pin { font: 700 28px 'Roboto Mono', monospace; letter-spacing: 10px; text-align:center; }
   label { display:block; text-align:left; color:var(--suave); font-size:14px; margin:14px 0 6px; }
   .muted { color: var(--suave); font-size: 14px; }
@@ -90,9 +90,16 @@
   .oculto { display:none !important; }
   @media (max-width: 600px) {
     header { flex-direction: column; align-items: stretch; padding:10px 12px; } header img { height:38px; align-self:center; }
-    nav { display:grid; grid-template-columns: repeat(6, 1fr); } nav button { grid-column: span 2; padding: 11px 6px; font-size: 13px; } nav .b-tab { grid-column: span 3; }
+    nav { display:grid; grid-template-columns: repeat(6, 1fr); } nav button { grid-column: span 2; padding: 11px 6px; font-size: 13px; } nav .b-tab { grid-column: span 2; }
     main { padding: 10px; } .card { padding: 14px; } .piezas { grid-template-columns: minmax(0,1fr); }
     .medios img, .medios video { max-height: 70vh; max-width: 100%; } }
+  .k-lista { display:grid; gap:12px; margin-top:16px; }
+  .k-item { background:rgba(15,15,15,.75); border:1px solid var(--borde); border-radius:12px; padding:14px 16px; border-left:3px solid var(--turquesa); overflow-wrap:anywhere; }
+  .k-item blockquote { margin:8px 0; font-size:15px; line-height:1.5; white-space:pre-wrap; }
+  .k-si { color:var(--exito); border-color:var(--exito); background:rgba(95,211,154,.1); }
+  .k-no { color:var(--pendiente); border-color:var(--pendiente); background:rgba(224,176,87,.1); }
+  .k-aviso { background:rgba(254,200,21,.08); border:1px solid rgba(254,200,21,.5); color:var(--ambar); border-radius:10px; padding:10px 14px; font-size:14px; margin-top:12px; }
+  .k-campos { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:0 14px; }
   #reglas textarea { min-height: 60vh; font-family: 'Roboto Mono', ui-monospace, Consolas, monospace; font-size: 14px; }
 </style>
 </head>
@@ -135,6 +142,7 @@
     <nav>
       <button class="b-tab on" data-tab="cola">Por revisar</button>
       <button class="b-tab" data-tab="reglas">Reglas aprendidas</button>
+      <button class="b-tab" data-tab="comentarios">Comentarios</button>
       <button class="b-act" id="b-actualizar" title="Volver a cargar sin pedir el PIN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>Actualizar</button>
       <button class="b-pausa" id="b-pausa">Pausar</button>
       <button class="b-sec" id="b-salir">Bloquear</button>
@@ -149,6 +157,29 @@
       <p class="muted">Todo lo que está aquí se respeta siempre al generar anuncios y videos. Puede editarlo y guardar.</p>
       <textarea id="r-texto"></textarea>
       <div class="acciones"><button class="b-ok" id="r-guardar">Guardar reglas</button><span class="muted" id="r-msg"></span></div>
+    </div>
+    <div id="comentarios" class="oculto card">
+      <h3>Comentarios de clientes</h3>
+      <p class="muted">Solo los comentarios <b>textuales</b> y <b>con permiso</b> se pueden publicar tal cual. Los recordados o sin permiso solo sirven para elegir temas. Nunca se inventan comentarios, cantidades de clientes ni calificaciones.</p>
+      <div class="acciones"><button class="b-ok" id="k-nuevo">Agregar comentario de cliente</button></div>
+      <div id="k-form" class="oculto">
+        <div class="k-aviso">No escriba apellidos, teléfonos, correos ni datos personales del cliente. Tampoco se guardan capturas: solo el texto.</div>
+        <div class="k-campos">
+          <div><label for="k-fecha">Fecha</label><input id="k-fecha" type="date"></div>
+          <div><label for="k-publico">Hogar o pyme</label><select id="k-publico"><option value="">Elija…</option><option value="hogar">Hogar</option><option value="pyme">Pyme</option></select></div>
+        </div>
+        <label for="k-servicio">Servicio</label>
+        <select id="k-servicio"><option value="">Cargando servicios…</option></select>
+        <label for="k-texto">Comentario</label>
+        <textarea id="k-texto" rows="4" maxlength="500" placeholder="Ej.: Quedó como nueva y ya no se calienta."></textarea>
+        <div class="k-campos">
+          <div><label for="k-tipo">¿Textual o recordado?</label><select id="k-tipo"><option value="">Elija…</option><option value="textual">Textual (palabras exactas del cliente)</option><option value="recordado">Recordado (lo que usted recuerda)</option></select></div>
+          <div><label for="k-permiso">¿Dio permiso para publicarlo?</label><select id="k-permiso"><option value="">Elija…</option><option value="si">Sí, dio permiso</option><option value="no">No, o no sé</option></select></div>
+        </div>
+        <p class="err" id="k-err"></p>
+        <div class="acciones"><button class="b-ok" id="k-guardar">Guardar comentario</button><button class="b-sec" id="k-cancelar">Cancelar</button></div>
+      </div>
+      <div class="k-lista" id="k-lista"></div>
     </div>
   </main>
 </section>
@@ -253,10 +284,11 @@ $('b-salir').onclick = bloquear;
 setInterval(() => { if (TOKEN && Date.now() - ultimoUso > BLOQUEO_MS) bloquear(); }, 15000);
 
 document.querySelectorAll('.b-tab').forEach((b) => b.onclick = () => {
+  const tab = b.dataset.tab;
   document.querySelectorAll('.b-tab').forEach((x) => x.classList.toggle('on', x === b));
-  $('cola').classList.toggle('oculto', b.dataset.tab !== 'cola');
-  $('reglas').classList.toggle('oculto', b.dataset.tab !== 'reglas');
-  if (b.dataset.tab === 'reglas') cargarReglas();
+  ['cola', 'reglas', 'comentarios'].forEach((id) => $(id).classList.toggle('oculto', id !== tab));
+  if (tab === 'reglas') cargarReglas();
+  if (tab === 'comentarios') cargarComentarios();
 });
 
 async function entrar() { vista('v-panel'); ultimoUso = Date.now(); actualizar(); }
@@ -272,6 +304,7 @@ async function actualizar() {
   try {
     const tareas = [cargarPausa(), cargarCola()];
     if (!$('reglas').classList.contains('oculto')) tareas.push(cargarReglas());
+    if (!$('comentarios').classList.contains('oculto')) tareas.push(cargarComentarios());
     await Promise.allSettled(tareas);
     ultimaCarga = Date.now();
     $('actualizado').textContent = 'Actualizado ' + new Date().toLocaleTimeString('es-CR', {hour: 'numeric', minute: '2-digit'});
@@ -407,6 +440,91 @@ async function agregarRegla(texto) {
   if (!md.includes(titulo)) md = md.trimEnd() + `\n\n${titulo}\n`;
   md = md.trimEnd() + `\n- (${new Date().toLocaleDateString('es-CR')}) ${texto.replace(/\n+/g, ' ')}\n`;
   await escribir(RUTA_REGLAS, md, 'Panel: nueva regla aprendida');
+}
+
+// ---------- Comentarios de clientes ----------
+// Registro en clientes/comentarios.json del repo privado (reglas de Chino, 19/12/2026).
+// No se guardan apellidos, teléfonos, correos ni capturas: el formulario solo acepta texto y frena números y correos.
+const RUTA_COMENTARIOS = 'clientes/comentarios.json';
+let SERVICIOS = null;
+const hoyCR = () => new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10);
+function datosPersonales(t) {
+  if (/[\w.+-]+@[\w-]+\.[\w.]+/.test(t)) return 'un correo';
+  if (/https?:\/\/|www\.|wa\.me/i.test(t)) return 'un enlace';
+  if (/(\d[\s.-]?){7,}/.test(t)) return 'un número de teléfono (o un número muy largo)';
+  return '';
+}
+async function cargarServicios() {
+  if (SERVICIOS) return;
+  const [s, c] = await Promise.all([leerJSON('catalogo/servicios.json'), leerJSON('catalogo/combos.json')]);
+  SERVICIOS = [...(s || []).map((x) => `${x.ID} ${x.Servicio}`), ...(c || []).filter((x) => x.Estado === 'Aprobado').map((x) => `${x.ID} ${x.Combo || x.Nombre || x.Servicio || ''}`.trim())];
+  $('k-servicio').innerHTML = '<option value="">Elija el servicio…</option>' + SERVICIOS.map((x) => `<option>${esc(x)}</option>`).join('') + '<option value="Otro (no está en el catálogo)">Otro (no está en el catálogo)</option>';
+}
+async function cargarComentarios() {
+  const lista = $('k-lista');
+  lista.innerHTML = '<p class="muted">Cargando…</p>';
+  try {
+    cargarServicios().catch(() => { $('k-servicio').innerHTML = '<option value="">No se pudo cargar el catálogo</option>'; });
+    const reg = (await leerJSON(RUTA_COMENTARIOS)) || {comentarios: []};
+    const cs = (reg.comentarios || []).slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+    if (!cs.length) { lista.innerHTML = '<p class="muted">Todavía no hay comentarios guardados.</p>'; return; }
+    lista.innerHTML = '';
+    for (const c of cs) {
+      const pub = c.tipo === 'textual' && c.permiso === true;
+      const el = document.createElement('div');
+      el.className = 'k-item';
+      el.innerHTML = `<div class="dia"><span class="mono">${esc(c.id)} · ${esc(c.fecha)} · ${esc(c.publico)}</span>
+          <span class="estado ${pub ? 'k-si' : 'k-no'}">${pub ? 'Se puede publicar' : 'Solo para temas'}</span></div>
+        <blockquote>“${esc(c.comentario)}”</blockquote>
+        <div class="muted">${esc(c.servicio)} · ${c.tipo === 'textual' ? 'Textual' : 'Recordado'} · ${c.permiso ? 'con permiso' : 'sin permiso'}</div>
+        <div class="acciones"><button class="b-no">Borrar</button></div>`;
+      el.querySelector('button').onclick = () => borrarComentario(c.id, el);
+      lista.appendChild(el);
+    }
+  } catch (e) { lista.innerHTML = `<p class="err">No se pudieron cargar los comentarios: ${esc(e.message)}</p>`; }
+}
+function limpiarFormulario() {
+  $('k-fecha').value = hoyCR(); $('k-fecha').max = hoyCR();
+  ['k-publico', 'k-servicio', 'k-tipo', 'k-permiso', 'k-texto'].forEach((id) => ($(id).value = ''));
+  $('k-err').textContent = '';
+}
+$('k-nuevo').onclick = () => { limpiarFormulario(); $('k-form').classList.remove('oculto'); $('k-nuevo').classList.add('oculto'); cargarServicios().catch(() => {}); };
+$('k-cancelar').onclick = () => { $('k-form').classList.add('oculto'); $('k-nuevo').classList.remove('oculto'); };
+$('k-guardar').onclick = async () => {
+  const c = {fecha: $('k-fecha').value, servicio: $('k-servicio').value, publico: $('k-publico').value,
+             comentario: $('k-texto').value.trim().replace(/\s+\n/g, '\n'), tipo: $('k-tipo').value, permiso: $('k-permiso').value};
+  const err = (m) => ($('k-err').textContent = m);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.fecha) || c.fecha > hoyCR()) return err('Elija la fecha del comentario (no puede ser futura).');
+  if (!c.servicio) return err('Elija el servicio.');
+  if (!c.publico) return err('Elija si fue un hogar o una pyme.');
+  if (c.comentario.length < 5) return err('Escriba el comentario del cliente.');
+  const dp = datosPersonales(c.comentario);
+  if (dp) return err(`El comentario parece tener ${dp}. Quítelo: no se guardan datos personales.`);
+  if (!c.tipo) return err('Indique si es textual o recordado.');
+  if (!c.permiso) return err('Indique si el cliente dio permiso para publicarlo.');
+  const b = $('k-guardar'); b.disabled = true; err('Guardando…');
+  try {
+    const reg = (await leerJSON(RUTA_COMENTARIOS)) || {comentarios: []};
+    reg.comentarios = reg.comentarios || [];
+    const n = reg.comentarios.reduce((m, x) => Math.max(m, parseInt(String(x.id || '').replace(/\D/g, ''), 10) || 0), 0) + 1;
+    const nuevo = {id: 'K' + String(n).padStart(3, '0'), fecha: c.fecha, servicio: c.servicio, publico: c.publico, comentario: c.comentario,
+                   tipo: c.tipo, permiso: c.permiso === 'si', agregado: new Date().toISOString()};
+    reg.comentarios.push(nuevo);
+    await escribir(RUTA_COMENTARIOS, JSON.stringify(reg, null, 2) + '\n', `Panel: comentario de cliente ${nuevo.id}`);
+    $('k-form').classList.add('oculto'); $('k-nuevo').classList.remove('oculto');
+    cargarComentarios();
+  } catch (e) { err('No se pudo guardar: ' + e.message); }
+  finally { b.disabled = false; }
+};
+async function borrarComentario(id, el) {
+  if (!confirm(`¿Borrar el comentario ${id}? No se puede deshacer desde el panel.`)) return;
+  el.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  try {
+    const reg = (await leerJSON(RUTA_COMENTARIOS)) || {comentarios: []};
+    reg.comentarios = (reg.comentarios || []).filter((x) => x.id !== id);
+    await escribir(RUTA_COMENTARIOS, JSON.stringify(reg, null, 2) + '\n', `Panel: borrar comentario de cliente ${id}`);
+    cargarComentarios();
+  } catch (e) { alert('No se pudo borrar: ' + e.message); el.querySelectorAll('button').forEach((b) => (b.disabled = false)); }
 }
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
