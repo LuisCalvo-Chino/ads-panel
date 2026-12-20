@@ -1,0 +1,73 @@
+name: Video de muestra (no se publica)
+# Renderiza un video de prueba desde el repo privado y lo deja en la rama "muestras" del privado.
+# Orden: muestras/<nombre>.json {"rama": "<rama del privado>", "carpeta": "pruebas/<nombre>/educativo", "intento": 1}
+# No toca cola/, ordenes/ ni la rama media: nada de esto se publica.
+on:
+  push:
+    paths: ["muestras/*.json"]
+permissions:
+  contents: read
+  id-token: write
+concurrency: muestra
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Leer la orden
+        id: p
+        run: |
+          F=$(git diff --name-only HEAD~1 HEAD -- 'muestras/*.json' | tail -1)
+          N=$(basename "$F" .json)
+          R=$(jq -r .rama "$F"); C=$(jq -r .carpeta "$F")
+          [[ "$N" =~ ^[a-z0-9-]+$ && "$C" =~ ^pruebas/[a-z0-9-]+/educativo$ ]] || { echo "Orden inválida"; exit 1; }
+          echo "n=$N" >> "$GITHUB_OUTPUT"; echo "r=$R" >> "$GITHUB_OUTPUT"; echo "c=$C" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: ${{ steps.p.outputs.r }}
+          token: ${{ secrets.ADS_TOKEN }}
+          path: ads
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji ffmpeg
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-small-v1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: cd ads/video && npm install --no-audit --no-fund && npx remotion browser ensure
+      - id: gcp
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/628367177823/locations/global/workloadIdentityPools/github/providers/ads-panel
+          service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
+          token_format: access_token
+      - name: Renderizar y guardar en la rama muestras
+        env:
+          GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+          MEDIA_RAMA: muestras
+          N: ${{ steps.p.outputs.n }}
+          C: ${{ steps.p.outputs.c }}
+        run: |
+          cd ads
+          bash herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads "$N" "$C"  # reutiliza la voz si ya existe
+          bash herramientas/hacer_video.sh "$C"
+          rm -rf /tmp/sube && mkdir -p /tmp/sube && cp "$C"/video.mp4 "$C"/voz-*.mp3 /tmp/sube/
+          bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/sube "$N"
+      - name: Guardar la voz aunque algo falle
+        if: failure()
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+          MEDIA_RAMA: muestras
+          N: ${{ steps.p.outputs.n }}
+          C: ${{ steps.p.outputs.c }}
+        run: |
+          cd ads
+          ls "$C"/voz-*.mp3 >/dev/null 2>&1 || exit 0
+          rm -rf /tmp/voz && mkdir -p /tmp/voz && cp "$C"/voz-*.mp3 /tmp/voz/
+          bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/voz "$N"
