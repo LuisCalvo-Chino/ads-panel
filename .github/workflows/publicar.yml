@@ -55,7 +55,7 @@ jobs:
             P=$(jq -r '.publicacion // .dia' "$F"); PIEZAS=$(jq -r '.piezas // "educativo,anuncio"' "$F")
             REDES=$(jq -r '.redes // "facebook,instagram,historia_marca,historia_personal"' "$F")
           fi
-          [[ "$P" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida: $P"; exit 1; }
+          [[ "$P" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm|extra)$ ]] || { echo "Publicación inválida: $P"; exit 1; }  # extra: publicación fuera de horario pedida por Chino
           [[ "$PIEZAS" =~ ^(educativo|anuncio)(,(educativo|anuncio))?$ ]] || { echo "Piezas inválidas"; exit 1; }
           [[ "$REDES" =~ ^(facebook|instagram|historia_marca|historia_personal)(,(facebook|instagram|historia_marca|historia_personal))*$ ]] || { echo "Redes inválidas"; exit 1; }
           echo "P=$P" >> "$GITHUB_ENV"; echo "PIEZAS=$PIEZAS" >> "$GITHUB_ENV"; echo "REDES=$REDES" >> "$GITHUB_ENV"
@@ -173,6 +173,7 @@ jobs:
         if: always() && steps.orden.outputs.p != ''
         run: |
           D=${P%-*}; T=${P##*-}
+          [ "$T" = "extra" ] && { echo "Publicación extra: no cambia la cadena de am/pm"; exit 0; }
           if [ "$T" = "am" ]; then SIG="$D-pm"; else SIG="$(date -d "$D +1 day" +%F)-am"; fi
           curl -sf -X POST -H "Authorization: Bearer $ADS_TOKEN" -H "Accept: application/vnd.github+json" \
             https://api.github.com/repos/$PUB/dispatches \

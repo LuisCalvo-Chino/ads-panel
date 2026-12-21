@@ -21,7 +21,7 @@ jobs:
         run: |
           F=$(git diff --name-only HEAD~1 HEAD -- 'ordenes/video-*.json' | tail -1)
           P=$(jq -r .publicacion "$F")
-          [[ "$P" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida"; exit 1; }
+          [[ "$P" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm|extra)$ ]] || { echo "Publicación inválida"; exit 1; }
           echo "p=$P" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with:
