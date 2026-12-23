@@ -3,6 +3,7 @@ name: Volver a renderizar video y banners
 # después de un cambio en la plantilla. Orden: ordenes/video-<publicación>.json {"publicacion": "AAAA-MM-DD-am"}
 on:
   push:
+    branches: [main/ChinoPCMasterWebSite]  # las ramas de trabajo no disparan este flujo
     paths: ["ordenes/video-*.json"]
 permissions:
   contents: read

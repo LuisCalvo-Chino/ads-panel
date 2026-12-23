@@ -8,6 +8,7 @@ name: Publicar en Facebook e Instagram
 # y pide al generador la siguiente publicación.
 on:
   push:
+    branches: [main/ChinoPCMasterWebSite]  # las ramas de trabajo no disparan este flujo
     paths: ["ordenes/*.json", "!ordenes/generar-*.json", "!ordenes/video-*.json", "!ordenes/compartir-*.json"]
   workflow_dispatch:
     inputs:

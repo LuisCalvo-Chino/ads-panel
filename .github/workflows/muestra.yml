@@ -10,9 +10,13 @@ permissions:
   id-token: write
 concurrency: muestra
 jobs:
-  video:
+  orden:
+    # Sin orden nueva (p. ej. al subir por primera vez una rama de trabajo) no hay nada que hacer: termina bien.
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    outputs:
+      n: ${{ steps.p.outputs.n }}
+      r: ${{ steps.p.outputs.r }}
+      c: ${{ steps.p.outputs.c }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,15 +24,22 @@ jobs:
       - name: Leer la orden
         id: p
         run: |
-          F=$(git diff --name-only HEAD~1 HEAD -- 'muestras/*.json' | tail -1)
+          F=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'muestras/*.json' | tail -1)
+          [ -n "$F" ] || { echo "No hay muestra nueva"; exit 0; }
           N=$(basename "$F" .json)
           R=$(jq -r .rama "$F"); C=$(jq -r .carpeta "$F")
           [[ "$N" =~ ^[a-z0-9-]+$ && "$C" =~ ^pruebas/[a-z0-9-]+/educativo$ ]] || { echo "Orden inválida"; exit 1; }
           echo "n=$N" >> "$GITHUB_OUTPUT"; echo "r=$R" >> "$GITHUB_OUTPUT"; echo "c=$C" >> "$GITHUB_OUTPUT"
+  video:
+    needs: orden
+    if: needs.orden.outputs.n != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
       - uses: actions/checkout@v4
         with:
           repository: LuisCalvo-Chino/chino-pc-master-ads
-          ref: ${{ steps.p.outputs.r }}
+          ref: ${{ needs.orden.outputs.r }}
           token: ${{ secrets.ADS_TOKEN }}
           path: ads
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji ffmpeg
@@ -51,8 +62,8 @@ jobs:
           GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
           ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
           MEDIA_RAMA: muestras
-          N: ${{ steps.p.outputs.n }}
-          C: ${{ steps.p.outputs.c }}
+          N: ${{ needs.orden.outputs.n }}
+          C: ${{ needs.orden.outputs.c }}
         run: |
           cd ads
           bash herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads "$N" "$C"  # reutiliza la voz si ya existe
@@ -64,8 +75,8 @@ jobs:
         env:
           ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
           MEDIA_RAMA: muestras
-          N: ${{ steps.p.outputs.n }}
-          C: ${{ steps.p.outputs.c }}
+          N: ${{ needs.orden.outputs.n }}
+          C: ${{ needs.orden.outputs.c }}
         run: |
           cd ads
           ls "$C"/voz-*.mp3 >/dev/null 2>&1 || exit 0
