@@ -4,6 +4,7 @@ name: Mensaje para compartir (reenviar)
 # El video se toma de la rama media del repo privado en compartir/<publicación>/ (si está) y se borra después.
 on:
   push:
+    branches: [main/ChinoPCMasterWebSite]  # las ramas de trabajo no disparan este flujo
     paths: ["ordenes/compartir-*.json"]
 permissions:
   contents: read  # escribe con ADS_TOKEN
