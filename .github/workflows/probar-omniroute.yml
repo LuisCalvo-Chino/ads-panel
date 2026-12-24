@@ -45,6 +45,8 @@ jobs:
           $B serve --headless --port 20128 > "$RUNNER_TEMP/omni.log" 2>&1 & SERVIDOR=$!
           for i in $(seq 60); do curl -s -m 2 127.0.0.1:20128/api/monitoring/health > /dev/null && break; sleep 1; done; echo "Encendido en $i s"
           $B providers add cloudflare-ai --credential-env CLOUDFLARE_API_TOKEN --provider-specific-data "{\"accountId\":\"$CLOUDFLARE_ACCOUNT_ID\"}" --yes > "$RUNNER_TEMP/alta.log" 2>&1 && echo "Cloudflare conectado" || { echo "No se pudo conectar"; grep -iE 'error|401|403' "$RUNNER_TEMP/alta.log" | head -5; }
+          # OmniRoute prueba la clave por su cuenta y activa la conexión cuando pasa
+          for i in $(seq 20); do E=$($B providers list --json 2>/dev/null | sed -n '/^{/,$p' | jq -r '.providers[0] | "\(.isActive) \(.testStatus) \(.lastError // "")"'); [[ "$E" == true* ]] && break; sleep 1; done; echo "Conexión: $E"
           python3 panel/scripts/probar_omniroute.py ads ads/pruebas/omniroute $MODELOS
           kill $SERVIDOR || true
       - name: Guardar en la rama privada
