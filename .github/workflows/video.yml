@@ -12,7 +12,7 @@ concurrency: video
 jobs:
   video:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +48,9 @@ jobs:
       - name: Renderizar y guardar
         env:
           GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          # Fotos con FLUX.2 klein (docs/fotos.md del privado). Vacías = los videos usan objetos 3D.
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
           P: ${{ steps.p.outputs.p }}
         run: |

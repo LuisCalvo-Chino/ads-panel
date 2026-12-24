@@ -1,6 +1,7 @@
 name: Video de muestra (no se publica)
 # Renderiza un video de prueba desde el repo privado y lo deja en la rama "muestras" del privado.
 # Orden: muestras/<nombre>.json {"rama": "<rama del privado>", "carpeta": "pruebas/<nombre>/educativo", "intento": 1}
+#   Opcional "voz_de": "AAAA-MM-DD-am" = reutiliza la voz ya grabada de esa publicación (no gasta Gemini si las líneas son las mismas).
 # No toca cola/, ordenes/ ni la rama media: nada de esto se publica.
 on:
   push:
@@ -17,6 +18,7 @@ jobs:
       n: ${{ steps.p.outputs.n }}
       r: ${{ steps.p.outputs.r }}
       c: ${{ steps.p.outputs.c }}
+      v: ${{ steps.p.outputs.v }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,11 +32,13 @@ jobs:
           R=$(jq -r .rama "$F"); C=$(jq -r .carpeta "$F")
           [[ "$N" =~ ^[a-z0-9-]+$ && "$C" =~ ^pruebas/[a-z0-9-]+/educativo$ ]] || { echo "Orden inválida"; exit 1; }
           echo "n=$N" >> "$GITHUB_OUTPUT"; echo "r=$R" >> "$GITHUB_OUTPUT"; echo "c=$C" >> "$GITHUB_OUTPUT"
+          V=$(jq -r '.voz_de // ""' "$F"); [[ -z "$V" || "$V" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm|extra)$ ]] || { echo "voz_de inválida"; exit 1; }
+          echo "v=$V" >> "$GITHUB_OUTPUT"
   video:
     needs: orden
     if: needs.orden.outputs.n != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,15 +64,20 @@ jobs:
       - name: Renderizar y guardar en la rama muestras
         env:
           GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          # Fotos con FLUX.2 klein (docs/fotos.md del privado). Vacías = los videos usan objetos 3D.
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
           MEDIA_RAMA: muestras
           N: ${{ needs.orden.outputs.n }}
+          V: ${{ needs.orden.outputs.v }}
           C: ${{ needs.orden.outputs.c }}
         run: |
           cd ads
           bash herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads "$N" "$C"  # reutiliza la voz si ya existe
+          if [ -n "$V" ]; then MEDIA_RAMA=media bash herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads "$V/educativo" /tmp/vozde && cp -n /tmp/vozde/voz-*.mp3 "$C"/; fi
           bash herramientas/hacer_video.sh "$C"
-          rm -rf /tmp/sube && mkdir -p /tmp/sube && cp "$C"/video.mp4 "$C"/voz-*.mp3 /tmp/sube/
+          rm -rf /tmp/sube && mkdir -p /tmp/sube && cp "$C"/video.mp4 "$C"/voz-*.mp3 /tmp/sube/; cp "$C"/foto-*.jpg /tmp/sube/ 2>/dev/null || true
           bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/sube "$N"
       - name: Guardar la voz aunque algo falle
         if: failure()
