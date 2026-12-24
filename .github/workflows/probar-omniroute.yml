@@ -1,0 +1,58 @@
+name: Probar OmniRoute con modelos gratis (solo ramas)
+# Enciende OmniRoute dentro de la corrida, le conecta la cuenta gratis de Cloudflare y le pide un guion a varios modelos.
+# No publica ni usa el plan de Claude. El resultado queda en la rama privada que diga la orden, en pruebas/omniroute/.
+# Orden: pruebas/orden-omniroute.json {"rama": "<rama del privado>", "servicio": "S08", "modelos": "cf/@cf/...", "intento": 1}
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pruebas/orden-omniroute.json"]
+permissions:
+  contents: read
+concurrency: probar-omniroute
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with: {path: panel, persist-credentials: false}
+      - id: o
+        run: |
+          O=panel/pruebas/orden-omniroute.json
+          RAMA=$(jq -r .rama $O); [[ "$RAMA" =~ ^claude/[A-Za-z0-9/_-]+$ ]] || { echo "Rama inválida"; exit 1; }
+          SERV=$(jq -r .servicio $O); [[ "$SERV" =~ ^[SC][0-9]{2}$ ]] || exit 1
+          { echo "RAMA=$RAMA"; echo "SERV=$SERV"; echo "MODELOS=$(jq -r .modelos $O)"; } >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: ${{ env.RAMA }}
+          token: ${{ secrets.ADS_TOKEN }}
+          path: ads
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Instalar OmniRoute
+        run: mkdir omni && time npm install --prefix omni --no-audit --no-fund --silent omniroute@3.8.56
+      - name: Pedir el guion
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          OMNIROUTE_SERVER_HOST: 127.0.0.1  # solo esta máquina
+          DATA_DIR: ${{ runner.temp }}/omni-datos
+        run: |
+          B=omni/node_modules/.bin/omniroute; mkdir -p "$DATA_DIR" ads/pruebas/omniroute
+          (cd ads && python3 herramientas/encargo.py 2026-12-26-am encargo-prueba.json --pieza video --servicio "$SERV" > /dev/null && cp pruebas/omniroute/dato.json dato-prueba.json)
+          $B serve --headless --port 20128 > "$RUNNER_TEMP/omni.log" 2>&1 & SERVIDOR=$!
+          for i in $(seq 60); do curl -s -m 2 127.0.0.1:20128/api/monitoring/health > /dev/null && break; sleep 1; done; echo "Encendido en $i s"
+          $B providers add cloudflare-ai --credential-env CLOUDFLARE_API_TOKEN --provider-specific-data "{\"accountId\":\"$CLOUDFLARE_ACCOUNT_ID\"}" --yes > "$RUNNER_TEMP/alta.log" 2>&1 && echo "Cloudflare conectado" || { echo "No se pudo conectar"; grep -iE 'error|401|403' "$RUNNER_TEMP/alta.log" | head -5; }
+          python3 panel/scripts/probar_omniroute.py ads ads/pruebas/omniroute $MODELOS
+          kill $SERVIDOR || true
+      - name: Guardar en la rama privada
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        working-directory: ads
+        run: |
+          git config user.name "Sistema de anuncios"; git config user.email "actions@users.noreply.github.com"
+          git add pruebas/omniroute; git diff --cached --quiet && { echo "Nada que guardar"; exit 1; }
+          git commit -qm "Prueba de OmniRoute: guiones de modelos gratis"
+          git push -q "https://x-access-token:$ADS_TOKEN@github.com/LuisCalvo-Chino/chino-pc-master-ads.git" "HEAD:$RAMA"
