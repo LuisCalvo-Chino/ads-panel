@@ -12,7 +12,7 @@ concurrency: video
 jobs:
   video:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,6 +48,8 @@ jobs:
       - name: Renderizar y guardar
         env:
           GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
           P: ${{ steps.p.outputs.p }}
         run: |
@@ -55,8 +57,8 @@ jobs:
           bash herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads $P cola/$P  # trae la voz guardada (no se graba de nuevo)
           bash herramientas/hacer_video.sh cola/$P/educativo
           bash herramientas/hacer_banner.sh cola/$P/anuncio
-          rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo /tmp/sube/anuncio && cp cola/$P/educativo/video.mp4 cola/$P/educativo/voz-*.mp3 /tmp/sube/educativo/
-          cp cola/$P/anuncio/banner-*.png /tmp/sube/anuncio/
+          rm -rf /tmp/sube && mkdir -p /tmp/sube/educativo /tmp/sube/anuncio && cp cola/$P/educativo/video.mp4 cola/$P/educativo/*.mp3 $(ls cola/$P/educativo/*.jpg 2>/dev/null) /tmp/sube/educativo/
+          cp cola/$P/anuncio/banner-*.png $(ls cola/$P/anuncio/*.jpg 2>/dev/null) /tmp/sube/anuncio/
           bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads /tmp/sube $P
       - name: Guardar la voz aunque algo falle (para no volver a gastar Gemini)
         if: failure()

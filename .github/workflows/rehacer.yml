@@ -1,6 +1,7 @@
 name: Rehacer pieza rechazada
 # Lo dispara el repo privado cuando Chino rechaza algo en el panel.
-# Claude lee el comentario y las reglas, rehace la pieza y la deja otra vez "pendiente".
+# Claude usa el mismo workflow de creación, lee el comentario y vuelve SOLO al paso que causó el problema.
+# Cada pieza rechazada tiene su propia corrida; al final quedan otra vez "pendiente".
 on:
   repository_dispatch:
     types: [rehacer]
@@ -14,123 +15,51 @@ permissions:
   id-token: write
 concurrency: rehacer
 jobs:
-  rehacer:
+  ver:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 5
+    outputs:
+      p: ${{ steps.v.outputs.p }}
+      piezas: ${{ steps.v.outputs.piezas }}
     steps:
-      - name: Validar día
-        id: dia
-        env:
-          DIA: ${{ github.event.client_payload.dia || inputs.dia }}
-        run: |
-          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida"; exit 1; }
-          echo "dia=$DIA" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
-      - name: Traer el repo privado
-        uses: actions/checkout@v4
         with:
           repository: LuisCalvo-Chino/chino-pc-master-ads
           ref: main/ChinoPCMasterWebSite
           token: ${{ secrets.ADS_TOKEN }}
           path: ads
-      - name: Traer videos y banners actuales
+          persist-credentials: false
+      - name: ¿Qué se rechazó?
+        id: v
         env:
+          DIA: ${{ github.event.client_payload.dia || inputs.dia }}
           ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
-        run: bash ads/herramientas/media.sh bajar LuisCalvo-Chino/chino-pc-master-ads ${{ steps.dia.outputs.dia }} ads/cola/${{ steps.dia.outputs.dia }}
-      - name: Instalar fuentes y ffmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-color-emoji ffmpeg
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/huggingface
-          key: whisper-small-v1
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Dependencias del video
-        run: cd ads/video && npm install --no-audit --no-fund && npx remotion browser ensure
-      - id: gcp
-        uses: google-github-actions/auth@v2
-        with:
-          workload_identity_provider: projects/628367177823/locations/global/workloadIdentityPools/github/providers/ads-panel
-          service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
-          token_format: access_token
-      - name: Leer la configuración de Claude (config/claude.env)
-        id: cfg
         run: |
-          # Si el archivo no se puede leer, se usan los mismos valores de siempre.
-          MODELO_CLAUDE=claude-sonnet-5-5; MAX_TURNOS_REHACER=50
-          [ -f config/claude.env ] && . config/claude.env
-          [[ "$MODELO_CLAUDE" =~ ^claude-[a-z0-9.-]+$ ]] || MODELO_CLAUDE=claude-sonnet-5-5
-          [[ "$MAX_TURNOS_REHACER" =~ ^[0-9]+$ ]] || MAX_TURNOS_REHACER=50
-          echo "modelo=$MODELO_CLAUDE" >> "$GITHUB_OUTPUT"; echo "turnos=$MAX_TURNOS_REHACER" >> "$GITHUB_OUTPUT"
-          echo "Modelo: $MODELO_CLAUDE · máximo $MAX_TURNOS_REHACER turnos"
-      - name: Claude rehace la pieza
-        id: claude
-        uses: anthropics/claude-code-action@v1
-        env:
-          GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
-          DIA: ${{ steps.dia.outputs.dia }}
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          claude_args: >-
-            --model ${{ steps.cfg.outputs.modelo }}
-            --max-turns ${{ steps.cfg.outputs.turnos }}
-            --allowedTools "Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch"
-          prompt: |
-            Eres el generador de contenido de Chino PC Master (servicios IT en Costa Rica).
-            El repo privado está en ./ads. Chino rechazó contenido del día ${{ steps.dia.outputs.dia }} en ads/cola/${{ steps.dia.outputs.dia }}/.
-
-            1. Lee completo ads/reglas/aprendizaje.md y respétalo siempre. Lee también ads/marca/guia.md (Manual de identidad), ads/docs/cola.md y ads/plantillas/README.md. Máximo 3 hashtags y máximo un emoji en el texto; en pantalla solo íconos de la marca (campo "icono"), nunca emojis; mantén el "estilo" salvo que el comentario pida otro look.
-            Si la publicación termina en -pm, es del Bingo Digital: respeta también ads/docs/bingo.md (capturas reales de la app con escenas "app", 3 hooks, cierre de una palabra, sin precios en el video).
-            2. Lee ads/cola/${{ steps.dia.outputs.dia }}/revision.json. Rehace SOLO las piezas con "estado": "rechazado", aplicando el comentario de Chino. Si se rechazó el anuncio, se rehacen el anuncio y el video.
-            3. Anuncio (carpeta anuncio/): corrige post.json (texto, hashtags, whatsapp) y banner.json (props de la plantilla). Precios SOLO de ads/catalogo/ y solo si "¿Anunciar con precio?" es "Sí". TÚ NUNCA ESCRIBES UN PRECIO: en el texto usa la marca {PRECIO} donde vaya y no pongas "precio" ni "precioSeparado" en banner.json; hacer_banner.sh corre ads/herramientas/precio.py, que copia el precio exacto del catálogo. Luego corre: bash ads/herramientas/hacer_banner.sh ads/cola/${{ steps.dia.outputs.dia }}/anuncio
-            4. Video educativo (carpeta educativo/). El video NUNCA muestra ni menciona precios ni promociones; habla solo del servicio: corrige guion.json (cada línea es un subtítulo; voseo tico; nunca decir "PC" ni la marca; 45 a 55 s) y post.json. Abre con WebFetch cada URL de "fuentes" y confirma que carga y respalda el dato; si no, cámbiala por una oficial que sí. Si cambian datos que se ven en pantalla, ajusta "escenas" y "cierre" en guion.json (ver ads/plantillas/README.md); no modifiques ads/video/src. IMPORTANTE (regla de Chino): las correcciones ajustan el VIDEO, no la voz. No cambies "lineas" ni "prompt" de guion.json salvo que el comentario pida cambiar lo que dice la voz: así hacer_video.sh reutiliza la grabación (voz-*.mp3) y no gasta Gemini. Luego corre: bash ads/herramientas/hacer_video.sh ads/cola/${{ steps.dia.outputs.dia }}/educativo (además revisa la sincronía voz/subtítulos/escenas y falla si hay desfase; corrígelo y repite)  (la duración que imprime debe quedar entre 45 y 55 s; si se corrigió sin cambiar la voz y pasa de 55 s, déjalo y dilo en "rehecho").
-            5. Revisa tu trabajo: extrae 2 o 3 fotogramas del video con ffmpeg y mira los PNG del banner; corrige si algo se ve mal (texto cortado, pegado al borde, encimado).
-            6. En revision.json, para cada pieza rehecha deja: "estado": "pendiente", "comentario": "", "revisado": null, "rechazo_anterior": <el comentario de Chino>, "rehecho": <en una frase, qué cambiaste>.
-            7. Corre: python3 ads/herramientas/validar.py ads/cola/${{ steps.dia.outputs.dia }} y corrige todo lo que diga ERROR hasta que diga "bien". Si una fuente da AVISO porque bloquea robots o el acceso automático, NO la cambies solo por eso: a Chino le llega el aviso.
-            8. No hagas git commit ni push (el flujo lo hace). Nunca publiques en redes ni toques secretos.
-      - name: Medir consumo de Claude (sin secretos)
-        if: always() && steps.claude.outcome != 'skipped'
-        continue-on-error: true
-        run: bash scripts/medir_consumo.sh "${{ steps.claude.outputs.execution_file }}" "rehacer ${{ steps.dia.outputs.dia }}"
-      - name: Guardar en el repo privado
-        working-directory: ads
-        run: |
-          git config user.name "LuisCalvo-Chino"
-          git config user.email "60270712+LuisCalvo-Chino@users.noreply.github.com"
-          D=cola/${{ steps.dia.outputs.dia }}
-          # Precio exacto del catálogo y validación (sin IA). No frenan: avisan.
-          if [ -f $D/anuncio/post.json ] && ! python3 herramientas/precio.py $D/anuncio --revisar; then
-            bash herramientas/hacer_banner.sh $D/anuncio || echo "No se pudo corregir el precio (la validación avisa)"
-          fi
-          python3 herramientas/validar.py $D || echo "La validación encontró errores (se avisa a Chino)"
-          ADS_TOKEN="${{ secrets.ADS_TOKEN }}" bash herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads cola/${{ steps.dia.outputs.dia }} ${{ steps.dia.outputs.dia }}
-          git add cola video/src reglas
-          git commit -m "Rehecho: ${{ steps.dia.outputs.dia }} (según el comentario de Chino)" || { echo "sin cambios"; exit 0; }
-          ok=0; for i in 1 2 3 4 5; do git pull -q --rebase && git push && { ok=1; break; }; echo "reintento $i"; sleep $((i * 4)); done; [ $ok = 1 ]
-      - name: Avisar al celular
-        if: always()
-        env:
-          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
-          OK: ${{ job.status }}
-        run: |
-          [ -n "$NTFY_TOPIC" ] || exit 0
-          D="${{ steps.dia.outputs.dia }}"
-          if [ "$OK" = "success" ]; then
-            VT=ads/cola/$D/validacion.txt
-            V=$(grep -E '^(ERROR|AVISO)' $VT 2>/dev/null | grep -vE '^AVISO: guion: ' | head -c 800 || true)
-            if grep -q '^ERROR DE PRECIO' $VT 2>/dev/null; then
-              T="Corregir precio (rehecha): $D"; PR=high
-              X="La rehice, pero el precio no coincide con el catálogo. No saldrá hasta que se corrija: rechácela con un comentario y luego apruébela."
-            elif grep -q '^ERROR' $VT 2>/dev/null; then
-              T="Revise y apruebe (rehecha): $D"; PR=high
-              X="Ya rehice la publicación $D con sus correcciones, pero tiene errores. No saldrá hasta que la apruebe."
-            else
-              T="Lista para revisar (rehecha): $D"; PR=default
-              X="Ya rehice la publicación $D con sus correcciones y está subida de nuevo. Revísela en el panel."
-            fi
-            curl -s -H "Title: $T" -H "Tags: recycle" -H "Priority: $PR" -H "Click: https://ads.chinopcmaster.com" -d "$X${V:+
-            $V}" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
-          else
-            curl -s -H "Title: Problema al rehacer: $D" -H "Tags: warning" -H "Priority: high" -d "No se pudo rehacer $D con sus correcciones. Claude lo revisa." "https://ntfy.sh/$NTFY_TOPIC"
-          fi
+          [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida"; exit 1; }
+          P=$(jq -r '[("educativo","anuncio") as $k | select(.[$k].estado == "rechazado") | $k] | join(",")' "ads/cola/$DIA/revision.json")
+          [ -n "$P" ] || { echo "No hay piezas rechazadas"; exit 0; }
+          # Lo que quedara de un intento anterior no sirve para esta corrección.
+          cd ads && MEDIA_RAMA=borradores bash herramientas/media.sh borrar LuisCalvo-Chino/chino-pc-master-ads "$DIA" || true
+          echo "p=$DIA" >> "$GITHUB_OUTPUT"; echo "piezas=$P" >> "$GITHUB_OUTPUT"; echo "Rechazado: $P"
+  video:
+    needs: ver
+    if: contains(needs.ver.outputs.piezas, 'educativo')
+    uses: ./.github/workflows/crear-pieza.yml
+    with: {publicacion: "${{ needs.ver.outputs.p }}", pieza: video, modo: rehacer}
+    secrets: inherit
+  banner:
+    needs: [ver, video]
+    if: always() && contains(needs.ver.outputs.piezas, 'anuncio')
+    uses: ./.github/workflows/crear-pieza.yml
+    with: {publicacion: "${{ needs.ver.outputs.p }}", pieza: banner, modo: rehacer}
+    secrets: inherit
+  juntar:
+    needs: [ver, video, banner]
+    if: always() && needs.ver.outputs.p != ''
+    uses: ./.github/workflows/juntar-piezas.yml
+    with:
+      publicacion: ${{ needs.ver.outputs.p }}
+      modo: rehacer
+      piezas: ${{ needs.ver.outputs.piezas }}
+      bien: ${{ contains('success skipped', needs.video.result) && contains('success skipped', needs.banner.result) }}
+    secrets: inherit
