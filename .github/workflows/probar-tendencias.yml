@@ -1,8 +1,9 @@
 name: Probar tendencias de Google (solo ramas)
+# Arma el encargo de la rama privada y muestra solo las búsquedas (datos públicos). No publica nada.
 on:
   push:
     branches: ["claude/**"]
-    paths: ["scripts/probar_tendencias.py", ".github/workflows/probar-tendencias.yml"]
+    paths: [".github/workflows/probar-tendencias.yml"]
 permissions:
   contents: read
 jobs:
@@ -11,4 +12,11 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - run: python3 scripts/probar_tendencias.py
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: claude/project-thread-dlcrsj
+          token: ${{ secrets.ADS_TOKEN }}
+          persist-credentials: false
+      - run: |
+          time python3 herramientas/encargo.py 2026-12-26-am /tmp/e.json --pieza video > /dev/null
+          jq '{busquedas, candidatos: (.servicios_posibles | length)}' -c /tmp/e.json
