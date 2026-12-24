@@ -1,0 +1,23 @@
+name: Probar claves de imágenes (solo ramas)
+# Dice si las claves de Cloudflare están guardadas y si sirven, sin imprimirlas. No publica ni guarda nada.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pruebas/orden-claves.json"]
+permissions:
+  contents: read
+jobs:
+  claves:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          C: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          [ -n "$C" ] && echo "CUENTA: guardada" || echo "CUENTA: falta"
+          [ -n "$T" ] && echo "CLAVE: guardada" || echo "CLAVE: falta"
+          if [ -n "$C" ] && [ -n "$T" ]; then
+            curl -s -o /tmp/r -w 'RESPUESTA HTTP %{http_code}\n' "https://api.cloudflare.com/client/v4/accounts/$C/ai/models/search?search=flux-2-klein" -H "Authorization: Bearer $T"
+            jq -r '.success, (.result[]?.name)' /tmp/r
+          fi
