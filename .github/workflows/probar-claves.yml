@@ -20,4 +20,6 @@ jobs:
           if [ -n "$C" ] && [ -n "$T" ]; then
             curl -s -o /tmp/r -w 'RESPUESTA HTTP %{http_code}\n' "https://api.cloudflare.com/client/v4/accounts/$C/ai/models/search?search=flux-2-klein" -H "Authorization: Bearer $T"
             jq -r '.success, (.result[]?.name)' /tmp/r
+            curl -s -o /tmp/i -w 'IMAGEN HTTP %{http_code} en %{time_total} s\n' "https://api.cloudflare.com/client/v4/accounts/$C/ai/run/@cf/black-forest-labs/flux-2-klein-4b" -H "Authorization: Bearer $T" --form 'prompt=flat illustration of a small blue house at night' --form width=512 --form height=512 --form seed=1
+            jq -r '.success // empty, .errors // empty, ((.result.image // .image // "") | length | "bytes base64: \(.)")' /tmp/i 2>/dev/null || file /tmp/i
           fi
