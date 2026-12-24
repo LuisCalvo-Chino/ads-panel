@@ -1,0 +1,14 @@
+name: Probar tendencias de Google (solo ramas)
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["scripts/probar_tendencias.py", ".github/workflows/probar-tendencias.yml"]
+permissions:
+  contents: read
+jobs:
+  tendencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/probar_tendencias.py
