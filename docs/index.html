@@ -456,6 +456,7 @@ async function guardarTexto(dia, tipo, texto, tagsTxt, el) {
   if (!texto) problemas.push('el texto está vacío');
   if (tags.length < 1 || tags.length > 3) problemas.push('lleva de 1 a 3 hashtags');
   if (tags.some((t) => !/^#[\p{L}\p{N}_]+$/u.test(t))) problemas.push('un hashtag tiene espacios o signos');
+  if (texto.includes('#')) problemas.push('los hashtags van en su propio espacio, no dentro del texto');
   if ((texto.match(/\p{Extended_Pictographic}/gu) || []).length > 1) problemas.push('máximo un emoji');
   if (/₡|\{PRECIO\}|\$\s?\d|\d\s*(mil\s+)?colones/i.test(texto)) problemas.push('ya no se usan precios');
   el.querySelectorAll('button').forEach((b) => (b.disabled = true));

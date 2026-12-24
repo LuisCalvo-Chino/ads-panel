@@ -87,7 +87,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           BASH_DEFAULT_TIMEOUT_MS: "2400000"  # dibujar el video tarda varios minutos
           BASH_MAX_TIMEOUT_MS: "2400000"
-          RONDA: ${{ inputs.modo == 'crear' && 'crear' || format('rehacer-{0}', github.run_id) }}
+          RONDA_FIJA: ${{ inputs.modo == 'crear' && 'crear' || format('rehacer-{0}', github.run_id) }}
         run: |
           MODELO_CLAUDE=claude-sonnet-5-5; MAX_TURNOS_VIDEO=70; MAX_TURNOS_BANNER=45; MAX_TURNOS_REHACER=50
           . ../panel/config/claude.env
