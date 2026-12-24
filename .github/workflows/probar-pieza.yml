@@ -1,0 +1,45 @@
+name: Probar una pieza (no se publica)
+# Corre lo mismo que producción (crear-pieza.yml) desde una rama de trabajo y deja el resultado solo en la rama privada "muestras".
+# Orden: pruebas/orden-pieza.json {"publicacion": "AAAA-MM-DD-am", "piezas": "video,banner", "modo": "crear", "rama": "<rama del privado>", "servicio": "S08", "intento": 1}
+# No toca cola/, media ni redes, y no manda avisos.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pruebas/orden-pieza.json"]
+permissions:
+  contents: read
+  id-token: write
+concurrency: probar-pieza
+jobs:
+  orden:
+    runs-on: ubuntu-latest
+    outputs:
+      o: ${{ steps.o.outputs.o }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: o
+        run: echo "o=$(jq -c . pruebas/orden-pieza.json)" >> "$GITHUB_OUTPUT"
+  video:
+    needs: orden
+    if: contains(fromJSON(needs.orden.outputs.o).piezas, 'video')
+    uses: ./.github/workflows/crear-pieza.yml
+    with:
+      publicacion: ${{ fromJSON(needs.orden.outputs.o).publicacion }}
+      pieza: video
+      modo: ${{ fromJSON(needs.orden.outputs.o).modo || 'crear' }}
+      rama: ${{ fromJSON(needs.orden.outputs.o).rama }}
+      servicio: ${{ fromJSON(needs.orden.outputs.o).servicio || '' }}
+      prueba: true
+    secrets: inherit
+  banner:
+    needs: [orden, video]
+    if: always() && contains(fromJSON(needs.orden.outputs.o).piezas, 'banner')
+    uses: ./.github/workflows/crear-pieza.yml
+    with:
+      publicacion: ${{ fromJSON(needs.orden.outputs.o).publicacion }}
+      pieza: banner
+      modo: ${{ fromJSON(needs.orden.outputs.o).modo || 'crear' }}
+      rama: ${{ fromJSON(needs.orden.outputs.o).rama }}
+      servicio: ${{ fromJSON(needs.orden.outputs.o).servicio || '' }}
+      prueba: true
+    secrets: inherit

@@ -76,7 +76,7 @@ jobs:
       - name: Revisión final de precio y errores (sin IA ni red)
         # Reglas de Chino (19/12/2026), con la versión final de los archivos:
         # sin errores → sale como siempre · con ERROR y pendiente → se retiene hasta que la apruebe ·
-        # precio distinto al catálogo o {PRECIO} sin reemplazar → no sale nunca, aunque esté aprobada · los AVISO no frenan.
+        # cualquier precio (₡) → no sale nunca, aunque esté aprobada (nada lleva precio desde el 24/12/2026) · los AVISO no frenan.
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
@@ -89,7 +89,7 @@ jobs:
           MOT=$(tail -n +2 $C/decision.txt | head -c 800)
           if [ $R = 20 ]; then
             T="Bloqueada: $P no salió"
-            MSG="El precio no coincide con el catálogo (o quedó {PRECIO} sin reemplazar). No saldrá hasta que se corrija: rechácela en el panel con un comentario para que se rehaga y luego apruébela.
+            MSG="Trae un precio y ya no se usan. No saldrá hasta que se corrija: rechácela en el panel con un comentario para que se rehaga y luego apruébela.
           $MOT"
           else
             T="Retenida: $P no salió"
@@ -152,11 +152,13 @@ jobs:
         run: |
           cd priv; C=cola/$P
           [ -f $C/publicado.json ] || exit 0
-          if [ -f $C/educativo/post.json ]; then
-            jq --arg d "$P" --slurpfile p $C/publicado.json '{publicacion:$d, tema, servicio_relacionado, fuentes, publicado:($p[0]|with_entries(select(.key|startswith("educativo"))))}' $C/educativo/post.json > historial/educativos/$P.json
-          fi
-          if [ -f $C/anuncio/post.json ]; then
-            jq --arg d "$P" --slurpfile p $C/publicado.json '{publicacion:$d, servicio, publico, angulo:(.angulo // null), publicado:($p[0]|with_entries(select(.key|startswith("anuncio"))))}' $C/anuncio/post.json > historial/anuncios/$P.json
+          python3 herramientas/guardar_historial.py $C $P
+          # Miniatura del banner (rama media, no en git): la lámina de revisión compara el nuevo con los últimos 3.
+          if [ "$CODIGO" = "0" ] && [ -f $C/anuncio/banner-feed.png ]; then
+            bash herramientas/media.sh bajar $PRIV _miniaturas /tmp/mini
+            python3 -c "import sys;from PIL import Image;i=Image.open(sys.argv[1]).convert('RGB');i.thumbnail((480,600));i.save(sys.argv[2],quality=80)" $C/anuncio/banner-feed.png /tmp/mini/$P.jpg
+            ls /tmp/mini/*.jpg | sort | head -n -3 | xargs -r rm -f
+            bash herramientas/media.sh borrar $PRIV _miniaturas && bash herramientas/media.sh subir $PRIV /tmp/mini _miniaturas || echo "No se guardó la miniatura"
           fi
           git config user.name "Robot anuncios"; git config user.email "robot@users.noreply.github.com"
           if [ "$CODIGO" = "0" ]; then

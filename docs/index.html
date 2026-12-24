@@ -81,8 +81,8 @@
   .e-rechazado { color:var(--error); border-color:var(--error); background:rgba(255,138,128,.1); }
   .acciones { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; align-items:center; }
   .acciones .b-ok, .acciones .b-no { flex:1; }
-  .rechazo { margin-top:10px; display:none; }
-  .rechazo.on { display:block; }
+  .rechazo, .editar { margin-top:10px; display:none; }
+  .rechazo.on, .editar.on { display:block; }
   .check { display:flex; gap:8px; align-items:center; margin:8px 0; color:var(--suave); font-size:14px; }
   .check input { width:auto; accent-color: var(--cian); }
   .banner-pausa { background:rgba(254,200,21,.1); border:1px solid var(--ambar); color:var(--ambar); padding:12px 16px; border-radius:10px; margin-bottom:16px; font-weight:600; display:none; }
@@ -332,7 +332,7 @@ $('b-pausa').onclick = async () => {
 };
 
 // ---------- Cola ----------
-const HORAS = {anuncio: 'Facebook + Instagram + historias (si lleva precio: solo historias)', educativo: 'Facebook + Instagram + historias'};
+const HORAS = {anuncio: 'Facebook + Instagram + historias', educativo: 'Facebook + Instagram + historias'};
 const horaPub = (p) => (p.endsWith('-pm') ? '6:00 p.m.' : '10:00 a.m.');
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 const fechaLarga = (d) => new Date(d.slice(0, 10) + 'T12:00:00').toLocaleDateString('es-CR', {weekday: 'long', day: 'numeric', month: 'long'}) + (/-(am|pm)$/.test(d) ? ' · ' + horaPub(d) : '');
@@ -379,10 +379,19 @@ async function tarjetaPieza(dia, tipo, post, rev) {
     <div class="acciones">
       <button class="b-ok">Aprobar</button>
       <button class="b-no">Rechazar</button>
+      <button class="b-sec b-editar">Editar texto</button>
+    </div>
+    <div class="editar">
+      <label>Texto del post</label>
+      <textarea rows="8" class="e-texto"></textarea>
+      <label>Hashtags (máximo 3, separados por espacio)</label>
+      <input class="e-tags">
+      <p class="muted">Solo cambia el texto y los hashtags. El banner y el video quedan igual. Al guardar, la pieza queda pendiente de aprobar.</p>
+      <button class="b-ok e-guardar">Guardar texto</button> <span class="err e-err"></span>
     </div>
     <div class="rechazo">
       <label>¿Qué hay que cambiar?</label>
-      <textarea rows="3" placeholder="Ej.: el precio no va, use otra foto, el título es muy largo…"></textarea>
+      <textarea rows="3" placeholder="Ej.: la voz dice mal una palabra, use otra imagen, el título es muy largo…"></textarea>
       <label class="check"><input type="checkbox"> Guardar como regla para siempre</label>
       ${tipo === 'anuncio' ? '<p class="muted">Al rechazar el anuncio se rehacen el anuncio y el video.</p>' : ''}
       <button class="b-no">Enviar rechazo</button>
@@ -404,7 +413,16 @@ async function tarjetaPieza(dia, tipo, post, rev) {
   const [bOk, bNo] = el.querySelectorAll('.acciones button');
   const caja = el.querySelector('.rechazo');
   bOk.onclick = () => guardarRevision(dia, tipo, 'aprobado', '', false, el);
-  bNo.onclick = () => caja.classList.toggle('on');
+  // Editar texto (sin Claude): solo texto y hashtags del post.
+  const ed = el.querySelector('.editar');
+  el.querySelector('.b-editar').onclick = () => {
+    ed.querySelector('.e-texto').value = post.texto || '';
+    ed.querySelector('.e-tags').value = (post.hashtags || []).join(' ');
+    ed.querySelector('.e-err').textContent = '';
+    ed.classList.toggle('on'); caja.classList.remove('on');
+  };
+  ed.querySelector('.e-guardar').onclick = () => guardarTexto(dia, tipo, ed.querySelector('.e-texto').value, ed.querySelector('.e-tags').value, el);
+  bNo.onclick = () => { caja.classList.toggle('on'); ed.classList.remove('on'); };
   caja.querySelector('button').onclick = () => {
     const txt = caja.querySelector('textarea').value.trim();
     if (!txt) return alert('Escriba qué hay que cambiar, así el próximo sale bien.');
@@ -422,6 +440,39 @@ async function guardarRevision(dia, tipo, estado, comentario, regla, el) {
     if (tipo === 'anuncio' && estado === 'rechazado') rev.educativo = {estado: 'rechazado', comentario: 'Se rehace junto con el anuncio rechazado.', revisado: new Date().toISOString()};
     await escribir(p, JSON.stringify(rev, null, 2) + '\n', `Panel: ${tipo} ${dia} ${estado}`);
     if (regla && comentario) await agregarRegla(comentario);
+    cargarCola();
+  } catch (e) { alert('No se pudo guardar: ' + e.message); el.querySelectorAll('button').forEach((b) => (b.disabled = false)); }
+}
+
+// ---------- Editar texto (sin Claude) ----------
+// Cambia solo "texto" y "hashtags" de post.json y deja la pieza pendiente de aprobar. No toca banner ni video.
+// Revisa lo mismo que validar.py para estos campos; la revisión final de publicar.yml vuelve a comprobarlo.
+async function guardarTexto(dia, tipo, texto, tagsTxt, el) {
+  const err = el.querySelector('.e-err');
+  err.textContent = '';
+  texto = texto.trim();
+  const tags = tagsTxt.split(/[\s,]+/).filter(Boolean).map((t) => (t.startsWith('#') ? t : '#' + t));
+  const problemas = [];
+  if (!texto) problemas.push('el texto está vacío');
+  if (tags.length < 1 || tags.length > 3) problemas.push('lleva de 1 a 3 hashtags');
+  if (tags.some((t) => !/^#[\p{L}\p{N}_]+$/u.test(t))) problemas.push('un hashtag tiene espacios o signos');
+  if ((texto.match(/\p{Extended_Pictographic}/gu) || []).length > 1) problemas.push('máximo un emoji');
+  if (/₡|\{PRECIO\}|\$\s?\d|\d\s*(mil\s+)?colones/i.test(texto)) problemas.push('ya no se usan precios');
+  el.querySelectorAll('button').forEach((b) => (b.disabled = true));
+  try {
+    const p = `cola/${dia}/${tipo}/post.json`;
+    const post = await leerJSON(p);
+    if (!post) throw new Error('no encontré el post');
+    const pide = post.destino === 'web' ? ['chinopcmaster.com'] : post.destino === 'whatsapp' ? ['6200 5921'] : ['6200 5921', 'chinopcmaster.com'];
+    if ((tipo === 'anuncio' || post.destino) && !pide.some((d) => texto.slice(-220).includes(d))) problemas.push(`el texto debe terminar invitando a ${pide.join(' o a ')}`);
+    if (tipo === 'educativo' && !/fuente/i.test(texto)) problemas.push('falta la fuente del dato');
+    if (problemas.length) { err.textContent = 'Revise: ' + problemas.join(' · '); el.querySelectorAll('button').forEach((b) => (b.disabled = false)); return; }
+    post.texto = texto; post.hashtags = tags;
+    await escribir(p, JSON.stringify(post, null, 1) + '\n', `Panel: texto de ${tipo} ${dia} editado`);
+    const rp = `cola/${dia}/revision.json`;
+    const rev = (await leerJSON(rp)) || {};
+    rev[tipo] = {estado: 'pendiente', comentario: '', revisado: null, editado: new Date().toISOString()};
+    await escribir(rp, JSON.stringify(rev, null, 2) + '\n', `Panel: ${tipo} ${dia} pendiente (texto editado)`);
     cargarCola();
   } catch (e) { alert('No se pudo guardar: ' + e.message); el.querySelectorAll('button').forEach((b) => (b.disabled = false)); }
 }

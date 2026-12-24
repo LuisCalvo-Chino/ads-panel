@@ -4,7 +4,7 @@
 Uso: publicar.py <carpeta_publicacion> <publicacion> <piezas> <redes> <url_base_media>
   piezas: lista separada por comas, en orden (ej. educativo,anuncio)
   redes:  facebook,instagram,historia_marca,historia_personal
-Regla de Chino: el anuncio CON precio no va como publicación fija (facebook/instagram), solo en historias.
+Todos los anuncios van sin precio y salen en todas las redes: post y story (Chino, 24/12/2026).
 Lee META_TOKEN del entorno. Nunca imprime el token.
 Escribe el resultado en <carpeta_dia_privado>/publicado.json (se va sumando).
 """
@@ -37,8 +37,10 @@ def api(method, url, **kw):
 
 def leyenda(post, red, pieza):
     partes = [post["texto"].strip()]
-    if pieza == "anuncio" and red == "facebook" and post.get("whatsapp"):
-        partes.append("👉 Escríbame por WhatsApp: " + post["whatsapp"])
+    if red == "facebook" and post.get("destino") == "web":
+        partes.append("Conózcalo en https://chinopcmaster.com")
+    elif red == "facebook" and pieza == "anuncio" and post.get("whatsapp"):
+        partes.append("Escríbame por WhatsApp: " + post["whatsapp"])
     if post.get("hashtags"):
         partes.append(" ".join(post["hashtags"]))
     return "\n\n".join(partes)
@@ -120,19 +122,10 @@ def main():
     for pieza in piezas.split(","):
         post = json.load(open(os.path.join(carpeta, pieza, "post.json")))
         local = os.path.join(carpeta, pieza, "video.mp4" if pieza == "educativo" else "banner-feed.png")
-        con_precio = False
-        if pieza == "anuncio":
-            b = os.path.join(carpeta, "anuncio", "banner.json")
-            con_precio = os.path.exists(b) and isinstance(json.load(open(b)).get("precio"), (int, float))
         for red in redes.split(","):
             clave = f"{pieza}.{red}"
             if hecho.get(clave, {}).get("id") or hecho.get(clave, {}).get("omitido"):
                 print(f"{clave}: ya hecho, se salta")
-                continue
-            if con_precio and red in ("facebook", "instagram"):
-                hecho[clave] = {"omitido": "anuncio con precio: solo historias"}
-                print(f"{clave}: omitido (anuncio con precio, solo historias)")
-                json.dump(hecho, open(salida, "w"), ensure_ascii=False, indent=1)
                 continue
             try:
                 if red == "facebook":

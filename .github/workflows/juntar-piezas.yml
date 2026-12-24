@@ -1,0 +1,93 @@
+name: Juntar video y banner (la usan los otros flujos)
+# Cuando las dos corridas terminaron bien: valida todo junto, deja la publicación en la cola como "pendiente" y avisa al celular.
+# Si una falló, avisa y no deja nada a medias en la cola (lo hecho queda en "borradores" y no se vuelve a gastar).
+on:
+  workflow_call:
+    inputs:
+      publicacion: {type: string, required: true}
+      modo: {type: string, default: crear}
+      piezas: {type: string, default: "educativo,anuncio"}
+      bien: {type: boolean, required: true}
+permissions:
+  contents: read
+jobs:
+  juntar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUB: ${{ inputs.publicacion }}
+      MODO: ${{ inputs.modo }}
+      PIEZAS: ${{ inputs.piezas }}
+      PRIV: LuisCalvo-Chino/chino-pc-master-ads
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: main/ChinoPCMasterWebSite
+          token: ${{ secrets.ADS_TOKEN }}
+          path: ads
+      - name: Traer las piezas
+        working-directory: ads
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        run: |
+          D=cola/$PUB
+          [ "$MODO" = rehacer ] && bash herramientas/media.sh bajar $PRIV "$PUB" "$D"
+          mkdir -p /tmp/b && MEDIA_RAMA=borradores bash herramientas/media.sh bajar $PRIV "$PUB" /tmp/b
+          M=$(cat /tmp/b/*/no-entregar.txt 2>/dev/null | head -c 500 || true); { echo "MOTIVO<<FIN"; echo "$M"; echo FIN; } > /tmp/motivo.txt
+          if [ "${{ inputs.bien }}" = true ]; then
+            for X in ${PIEZAS//,/ }; do [ -d "/tmp/b/$X" ] || { echo "Falta $X"; exit 1; }; rm -rf "${D:?}/$X"; mkdir -p "$D"; cp -r "/tmp/b/$X" "$D/$X"; done
+          fi
+      - name: Validar y guardar en la cola
+        if: inputs.bien
+        working-directory: ads
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          D=cola/$PUB
+          python3 herramientas/juntar.py "$MODO" "$D" "$PIEZAS"
+          python3 herramientas/validar.py "$D" > /dev/null || echo "La validación encontró errores (se avisa a Chino)"
+          tail -1 "$D/validacion.txt"
+          bash herramientas/media.sh subir $PRIV "$D" "$PUB"
+          git config user.name "LuisCalvo-Chino"
+          git config user.email "60270712+LuisCalvo-Chino@users.noreply.github.com"
+          git add "$D" historial/consumo.jsonl docs/consumo.md
+          git commit -qm "$([ "$MODO" = crear ] && echo "Generado: $PUB (pendiente de revisión)" || echo "Rehecho: $PUB (según el comentario de Chino)")"
+          ok=0; for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && { ok=1; break; }; echo "reintento $i"; sleep $((i * 4)); done; [ $ok = 1 ]
+          MEDIA_RAMA=borradores bash herramientas/media.sh borrar $PRIV "$PUB" || true
+      - name: Avisar al celular
+        if: always()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          OK: ${{ job.status == 'success' && inputs.bien }}
+        run: |
+          [ -n "$NTFY_TOPIC" ] || exit 0
+          REH=$([ "$MODO" = rehacer ] && echo 1 || true)
+          if [ "$OK" = true ]; then
+            R=$(head -c 500 ads/cola/$PUB/resumen.txt 2>/dev/null || true)
+            H=$([ "${PUB##*-}" = "am" ] && echo "10:00 a.m." || echo "6:00 p.m.")
+            VT=ads/cola/$PUB/validacion.txt
+            V=$(grep -E '^(ERROR|AVISO)' $VT 2>/dev/null | grep -vE '^AVISO: (guion|voz): ' | head -c 800 || true)
+            if grep -q '^ERROR DE PRECIO' $VT 2>/dev/null; then
+              T="Quitar precio${REH:+ (rehecha)}: $PUB"; PR=high
+              X="Quedó con un precio y ya no se usan. No saldrá hasta que se corrija: rechácela en el panel con un comentario y luego apruébela."
+            elif grep -q '^ERROR' $VT 2>/dev/null; then
+              T="Revise y apruebe${REH:+ (rehecha)}: $PUB"; PR=high
+              X="Tiene errores. No saldrá hasta que la apruebe (estaba para el ${PUB%-*} a las $H)."
+            elif [ -n "$REH" ]; then
+              T="Lista para revisar (rehecha): $PUB"; PR=default
+              X="Ya rehice la publicación con sus correcciones y está subida de nuevo. Revísela en el panel."
+            else
+              T="Lista para revisar: $PUB"; PR=default
+              X="Sale el ${PUB%-*} a las $H. Revísela en el panel; si no responde, se publica sola."
+            fi
+            curl -s -H "Title: $T" -H "Tags: $([ -n "$REH" ] && echo recycle || echo eyes)" -H "Priority: $PR" -H "Click: https://ads.chinopcmaster.com" \
+              -d "$X $R${V:+
+            $V}" "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+          else
+            M=$(sed '1d;$d' /tmp/motivo.txt 2>/dev/null | head -c 500 || true)
+            curl -s -H "Title: Problema al $([ -n "$REH" ] && echo rehacer || echo generar): $PUB" -H "Tags: warning" -H "Priority: high" \
+              -d "No quedó lista. ${M:-Una de las dos corridas falló.} Lo que ya estaba hecho se guardó. Claude lo revisa." "https://ntfy.sh/$NTFY_TOPIC" > /dev/null
+            exit 1
+          fi

@@ -1,0 +1,117 @@
+name: Crear una pieza (la usan los otros flujos)
+# UNA corrida = UNA pieza (video o banner) con su propia sesión de Claude, que sigue el workflow del repo privado paso por paso.
+# La llaman generar.yml, rehacer.yml y probar-pieza.yml. No publica ni toca la cola: deja la pieza en una rama privada
+# ("borradores", o "muestras" si es prueba) y juntar-piezas.yml arma la publicación cuando las dos están listas.
+# OJO: este repo es público y sus registros también. Nunca imprimir aquí el contenido de la pieza ni la conversación de Claude.
+on:
+  workflow_call:
+    inputs:
+      publicacion: {type: string, required: true}
+      pieza: {type: string, required: true}   # video | banner
+      modo: {type: string, default: crear}    # crear | rehacer
+      rama: {type: string, default: main/ChinoPCMasterWebSite}  # rama del repo privado
+      prueba: {type: boolean, default: false}
+      servicio: {type: string, default: ""}   # código del catálogo; vacío = el que toca
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  pieza:
+    name: ${{ inputs.pieza }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PUB: ${{ inputs.publicacion }}
+      PIEZA: ${{ inputs.pieza }}
+      MODO: ${{ inputs.modo }}
+      BASE: ${{ inputs.prueba && 'pruebas' || 'cola' }}/${{ inputs.publicacion }}
+      MEDIA_RAMA: ${{ inputs.prueba && 'muestras' || 'borradores' }}
+    steps:
+      - name: Revisar el pedido
+        env:
+          SERVICIO: ${{ inputs.servicio }}
+        run: |
+          [[ "$PUB" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm|extra)$ && "$PIEZA" =~ ^(video|banner)$ && "$MODO" =~ ^(crear|rehacer)$ && "$SERVICIO" =~ ^([SC][0-9]{2})?$ ]] || { echo "Pedido inválido"; exit 1; }
+          echo "CARP=$([ "$PIEZA" = video ] && echo educativo || echo anuncio)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with: {path: panel, persist-credentials: false}
+      - name: Traer el repo privado
+        uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: ${{ inputs.rama }}
+          token: ${{ secrets.ADS_TOKEN }}
+          path: ads
+          persist-credentials: false  # la sesión de Claude no puede subir nada
+      - name: Preparar el encargo (sin IA)
+        working-directory: ads
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+          SERVICIO: ${{ inputs.servicio }}
+        run: bash herramientas/pieza.sh preparar "$BASE" "$PUB" "$PIEZA" "$MODO"
+      - name: Instalar ffmpeg
+        if: env.LISTA != '1'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - uses: actions/cache@v4
+        if: env.LISTA != '1' && inputs.pieza == 'video'
+        with:
+          path: ~/.cache/huggingface
+          key: whisper-small-v1
+      - uses: actions/setup-node@v4
+        if: env.LISTA != '1'
+        with:
+          node-version: 20
+      - name: Dependencias
+        if: env.LISTA != '1'
+        run: |
+          pip install -q pillow numpy $([ "$PIEZA" = video ] && echo faster-whisper)
+          (cd ads/video && npm install --no-audit --no-fund --silent && npx remotion browser ensure > /dev/null) &
+          npm install -g --silent @anthropic-ai/claude-code; wait
+          claude --version
+      - id: gcp
+        if: env.LISTA != '1' && inputs.pieza == 'video'
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/628367177823/locations/global/workloadIdentityPools/github/providers/ads-panel
+          service_account: tts-gemini@chino-pc-master-ads.iam.gserviceaccount.com
+          token_format: access_token
+          create_credentials_file: false
+      - name: Claude sigue el workflow
+        id: claude
+        if: env.LISTA != '1'
+        working-directory: ads
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GCP_TOKEN: ${{ steps.gcp.outputs.access_token }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          BASH_DEFAULT_TIMEOUT_MS: "2400000"  # dibujar el video tarda varios minutos
+          BASH_MAX_TIMEOUT_MS: "2400000"
+          RONDA: ${{ inputs.modo == 'crear' && 'crear' || format('rehacer-{0}', github.run_id) }}
+        run: |
+          MODELO_CLAUDE=claude-sonnet-5-5; MAX_TURNOS_VIDEO=70; MAX_TURNOS_BANNER=45; MAX_TURNOS_REHACER=50
+          . ../panel/config/claude.env
+          T=$MAX_TURNOS_VIDEO; [ "$PIEZA" = banner ] && T=$MAX_TURNOS_BANNER
+          P="Lee workflows/$PIEZA.md y síguelo paso por paso.
+          Publicación: $PUB. <carpeta>: $BASE/$CARP (ahí está encargo.json, ya listo)."
+          if [ "$MODO" = rehacer ]; then
+            T=$MAX_TURNOS_REHACER
+            P="$P
+          Chino rechazó esta pieza. Su comentario está en $BASE/revision.json, campo $CARP.comentario. Empieza por la sección \"Si Chino rechazó\" y vuelve solo al paso que causó el problema."
+          fi
+          echo "Modelo $MODELO_CLAUDE · máximo $T turnos"
+          claude -p "$P" --model "$MODELO_CLAUDE" --max-turns "$T" --allowedTools "Bash,Read,Write,Edit,Glob,Grep,WebFetch,WebSearch" \
+            --output-format stream-json --verbose > "$RUNNER_TEMP/claude.jsonl" 2> "$RUNNER_TEMP/claude.err" || echo "Claude terminó con error"
+          tail -1 "$RUNNER_TEMP/claude.jsonl" | jq -r '"Resultado: \(.subtype // .type) · turnos \(.num_turns // "?")"' || true
+      - name: Medir consumo (sin secretos)
+        if: always() && steps.claude.outcome != 'skipped'
+        continue-on-error: true
+        run: SALIDA="ads/$BASE/$CARP/consumo.json" bash panel/scripts/medir_consumo.sh "$RUNNER_TEMP/claude.jsonl" "$([ "$MODO" = rehacer ] && echo rehacer-)$PIEZA $PUB"
+      - name: Revisar y guardar en la rama privada
+        if: always() && env.LISTA != '1' && steps.claude.outcome != 'skipped'
+        working-directory: ads
+        env:
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        run: |
+          [ "${{ inputs.prueba }}" = true ] && cp "$RUNNER_TEMP/claude.jsonl" "$BASE/$CARP/sesion.jsonl" || true  # solo en pruebas: para estudiar en qué se gasta
+          bash herramientas/pieza.sh guardar "$BASE" "$PUB" "$PIEZA" "$MODO"
