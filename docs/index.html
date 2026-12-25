@@ -342,7 +342,7 @@ async function cargarCola() {
   cont.innerHTML = '<p class="muted">Cargando…</p>';
   try {
     const lista = (await gh('cola')) || [];
-    const dias = lista.filter((x) => x.type === 'dir').map((x) => x.name).sort();
+    const dias = lista.filter((x) => x.type === 'dir').map((x) => x.name).sort().reverse(); // lo más nuevo arriba
     if (!dias.length) { cont.innerHTML = '<div class="card"><h2>Todo al día</h2><p class="muted">No hay publicaciones esperando revisión.</p></div>'; return; }
     cont.innerHTML = '';
     for (const d of dias) cont.appendChild(await tarjetaDia(d));
