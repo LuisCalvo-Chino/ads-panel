@@ -38,6 +38,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: pip install -q pillow numpy faster-whisper
       - run: cd ads/video && npm install --no-audit --no-fund && npx remotion browser ensure
       - id: gcp
         uses: google-github-actions/auth@v2
