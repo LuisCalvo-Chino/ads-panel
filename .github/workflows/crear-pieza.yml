@@ -115,3 +115,15 @@ jobs:
         run: |
           [ "${{ inputs.prueba }}" = true ] && cp "$RUNNER_TEMP/claude.jsonl" "$BASE/$CARP/sesion.jsonl" || true  # solo en pruebas: para estudiar en qué se gasta
           bash herramientas/pieza.sh guardar "$BASE" "$PUB" "$PIEZA" "$MODO"
+      # Paso 1 de video.md: si la gente busca algo que el catálogo no tiene, Claude lo anota y aquí le llega a Chino.
+      # Solo al celular: este registro es público. Si no contesta, no pasa nada (queda para después).
+      - name: Avisar un servicio nuevo
+        if: always() && inputs.pieza == 'video' && !inputs.prueba && steps.claude.outcome != 'skipped'
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          M=$(grep -ho 'SERVICIO NUEVO:.*' "ads/$BASE/$CARP/resumen.txt" 2>/dev/null | cut -d: -f2- | head -c 600 || true)
+          [ -n "$NTFY_TOPIC" ] && [ -n "$M" ] || exit 0
+          curl -s -H "Title: Importante: buscan un servicio que no ofrece" -H "Priority: high" -H "Tags: warning" \
+            -d "La gente lo está buscando:$M Si quiere ofrecerlo, escríbalo en el chat del proyecto; si no, queda para después." \
+            "https://ntfy.sh/$NTFY_TOPIC" > /dev/null || true
