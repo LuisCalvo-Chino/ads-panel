@@ -1,36 +1,28 @@
 {
  "imagenes": [
   {
-   "id": "v1",
-   "texto": "Transform the woman in image 0 into a 3D animated feature film character, high-end stylized 3D render, big expressive eyes, soft subsurface skin, detailed flowing hair strands, warm cinematic lighting, shallow depth of field. Keep her recognizable likeness: the same round face with full cheeks, the same nose, the same dark eyebrows and eyes, the same wide warm smile, long dark brown hair, warm light tan skin, small dangling earrings, an adult woman in her late thirties with a natural full figure. She wears a navy polo shirt with turquoise collar and sleeve bands and a turquoise gaming headset around her neck, one hand raised explaining. Waist-up, facing the camera, talking enthusiastically like a social media creator, mouth slightly open. Background: a cozy computer repair workshop with a desk, monitors, a printer and turquoise neon accents, softly blurred. No text, no letters, no logo. Vertical portrait.",
-   "semilla": 3,
+   "id": "boca1",
+   "texto": "Keep image 0 exactly identical: same 3D animated character, same pose, same framing, same hair, clothes, pink headphones, hand and background. Change only one thing: her mouth is now slightly open as if saying a vowel while talking.",
+   "semilla": 1,
    "ancho": 768,
    "alto": 1152,
-   "referencia": "pruebas/personaje/ref-a.jpg"
+   "referencia": "marca/personaje/base.png"
   },
   {
-   "id": "v2",
-   "texto": "Transform the woman in image 0 into a 3D animated feature film character, high-end stylized 3D render, big expressive eyes, soft subsurface skin, detailed flowing hair strands, warm cinematic lighting, shallow depth of field. Keep her recognizable likeness: the same round face with full cheeks, the same nose, the same dark eyebrows and eyes, the same wide warm smile, long dark brown hair, warm light tan skin, small dangling earrings, an adult woman in her late thirties with a natural full figure. She wears a navy polo shirt with turquoise collar and sleeve bands and a turquoise gaming headset around her neck, one hand raised explaining. Waist-up, facing the camera, talking enthusiastically like a social media creator, mouth slightly open. Background: a cozy computer repair workshop with a desk, monitors, a printer and turquoise neon accents, softly blurred. No text, no letters, no logo. Vertical portrait.",
-   "semilla": 21,
+   "id": "boca2",
+   "texto": "Keep image 0 exactly identical: same 3D animated character, same pose, same framing, same hair, clothes, pink headphones, hand and background. Change only one thing: her mouth is now wide open, round, mid-speech, showing teeth.",
+   "semilla": 1,
    "ancho": 768,
    "alto": 1152,
-   "referencia": "pruebas/personaje/ref-a.jpg"
+   "referencia": "marca/personaje/base.png"
   },
   {
-   "id": "v3",
-   "texto": "Transform the woman in image 0 into a 3D animated feature film character, high-end stylized 3D render, big expressive eyes, soft subsurface skin, detailed flowing hair strands, warm cinematic lighting, shallow depth of field. Keep her recognizable likeness: the same round face with full cheeks, the same nose, the same dark eyebrows and eyes, the same wide warm smile, long dark brown hair, warm light tan skin, small dangling earrings, an adult woman in her late thirties with a natural full figure. She wears a deep navy zip hoodie with turquoise trim and a turquoise gaming headset with microphone on her head, holding a smartphone. Waist-up, facing the camera, talking enthusiastically like a social media creator, mouth slightly open. Background: a cozy computer repair workshop with a desk, monitors, a printer and turquoise neon accents, softly blurred. No text, no letters, no logo. Vertical portrait.",
-   "semilla": 8,
+   "id": "parpadeo",
+   "texto": "Keep image 0 exactly identical: same 3D animated character, same pose, same framing, same hair, clothes, pink headphones, hand and background. Change only one thing: both of her eyes are now closed in a natural blink.",
+   "semilla": 1,
    "ancho": 768,
    "alto": 1152,
-   "referencia": "pruebas/personaje/ref-a.jpg"
-  },
-  {
-   "id": "v4",
-   "texto": "Transform the woman in image 0 into a 3D animated feature film character, high-end stylized 3D render, big expressive eyes, soft subsurface skin, detailed flowing hair strands, warm cinematic lighting, shallow depth of field. Keep her recognizable likeness: the same round face with full cheeks, the same nose, the same dark eyebrows and eyes, the same wide warm smile, long dark brown hair, warm light tan skin, small dangling earrings, an adult woman in her late thirties with a natural full figure. She wears a navy polo shirt with turquoise collar and sleeve bands and a turquoise gaming headset around her neck, one hand raised explaining. Waist-up, facing the camera, talking enthusiastically like a social media creator, mouth slightly open. Background: a cozy computer repair workshop with a desk, monitors, a printer and turquoise neon accents, softly blurred. No text, no letters, no logo. Vertical portrait.",
-   "semilla": 3,
-   "ancho": 768,
-   "alto": 1152,
-   "referencia": "pruebas/personaje/ref-b.jpg"
+   "referencia": "marca/personaje/base.png"
   }
  ]
 }
