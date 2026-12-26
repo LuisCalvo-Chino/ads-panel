@@ -41,4 +41,4 @@ jobs:
               except Exception as e:
                   print(i["id"], "falló", type(e).__name__, getattr(e, "code", ""))
           PY
-          MEDIA_RAMA=muestras bash priv/herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads "$PWD/salida" estilo-real
+          MEDIA_RAMA=muestras bash priv/herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads "$PWD/salida" personaje

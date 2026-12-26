@@ -1,24 +1,19 @@
 {
  "imagenes": [
   {
-   "id": "impresora-a",
-   "texto": "Flat vector illustration, clean technical product drawing with accurate real-world anatomy and proportions, bold dark navy outlines, two-tone cel shading with hard-edged highlights, true-to-life object colors. Modern tech emblem finish with a very subtle turquoise rim light. A typical home inkjet multifunction printer: matte black rectangular body, flatbed scanner lid on top, a stack of plain white paper standing in the rear feed tray at the back, small control panel with a screen and buttons on the front, and one white printed sheet lying in the pull-out output tray at the bottom front. Three quarter front view, single subject centered, plain pure white background, no text, no letters, no brand logo, no extra decorations. Square 1:1 format.",
-   "semilla": 11
+   "id": "p1",
+   "texto": "Flat vector character illustration, modern friendly mascot for a tech brand, bold dark navy outlines, two-tone cel shading, clean and highly finished, natural warm skin tone. An original fictional adult woman about 27 years old, Latin American, friendly confident smile with mouth closed, looking straight at the viewer like a social media creator talking to camera, long dark wavy hair, turquoise and navy gaming headset with a small microphone, deep navy hoodie with turquoise details, one hand raised explaining. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "semilla": 5
   },
   {
-   "id": "impresora-b",
-   "texto": "Flat vector illustration, clean technical product drawing with accurate real-world anatomy and proportions, bold dark navy outlines, two-tone cel shading with hard-edged highlights, true-to-life object colors. Modern tech emblem finish with a very subtle turquoise rim light. A typical home inkjet multifunction printer: matte black rectangular body, flatbed scanner lid on top, a stack of plain white paper standing in the rear feed tray at the back, small control panel with a screen and buttons on the front, and one white printed sheet lying in the pull-out output tray at the bottom front. Three quarter front view, single subject centered, plain pure white background, no text, no letters, no brand logo, no extra decorations. Square 1:1 format.",
-   "semilla": 23
+   "id": "p2",
+   "texto": "Flat vector character illustration, modern friendly mascot for a tech brand, bold dark navy outlines, two-tone cel shading, clean and highly finished, natural warm skin tone. An original fictional adult woman about 27 years old, Latin American, friendly confident smile with mouth closed, looking straight at the viewer like a social media creator talking to camera, short curly dark hair, round glasses, bright turquoise t-shirt under a navy open overshirt, pointing up with one finger. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "semilla": 9
   },
   {
-   "id": "cartuchos",
-   "texto": "Flat vector illustration, clean technical product drawing with accurate real-world anatomy and proportions, bold dark navy outlines, two-tone cel shading with hard-edged highlights, true-to-life object colors. Modern tech emblem finish with a very subtle turquoise rim light. Four real inkjet ink cartridges side by side: compact black plastic blocks with a copper contact strip and printhead at the bottom, their ink windows and labels colored exactly black, cyan, magenta and yellow, in that order. Three quarter front view, single subject centered, plain pure white background, no text, no letters, no brand logo, no extra decorations. Square 1:1 format.",
-   "semilla": 11
-  },
-  {
-   "id": "router",
-   "texto": "Flat vector illustration, clean technical product drawing with accurate real-world anatomy and proportions, bold dark navy outlines, two-tone cel shading with hard-edged highlights, true-to-life object colors. Modern tech emblem finish with a very subtle turquoise rim light. A typical home wifi router: low flat black plastic box with four thin black antennas at the back, a row of small green status lights on the front. Three quarter front view, single subject centered, plain pure white background, no text, no letters, no brand logo, no extra decorations. Square 1:1 format.",
-   "semilla": 11
+   "id": "p3",
+   "texto": "Flat vector character illustration, modern friendly mascot for a tech brand, bold dark navy outlines, two-tone cel shading, clean and highly finished, natural warm skin tone. An original fictional adult woman about 27 years old, Latin American, friendly confident smile with mouth closed, looking straight at the viewer like a social media creator talking to camera, high ponytail, navy technician polo shirt with turquoise collar, small wireless earbud, holding a smartphone in one hand and waving with the other. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "semilla": 14
   }
  ]
 }
