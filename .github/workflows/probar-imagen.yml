@@ -36,9 +36,9 @@ jobs:
           for i in o["imagenes"][:6]:
               ref = "priv/" + i["referencia"] if i.get("referencia") else None
               try:
-                  open(f"salida/{i['id']}.jpg", "wb").write(h.pedir(i["texto"], 1024, 1024, i.get("semilla", 1), ref))
+                  open(f"salida/{i['id']}.jpg", "wb").write(h.pedir(i["texto"], i.get("ancho", 1024), i.get("alto", 1024), i.get("semilla", 1), ref))
                   print(i["id"], "lista")
               except Exception as e:
                   print(i["id"], "falló", type(e).__name__, getattr(e, "code", ""))
           PY
-          MEDIA_RAMA=muestras bash priv/herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads "$PWD/salida" personaje2
+          MEDIA_RAMA=muestras bash priv/herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads "$PWD/salida" personaje3

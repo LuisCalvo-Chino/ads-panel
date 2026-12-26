@@ -2,26 +2,34 @@
  "imagenes": [
   {
    "id": "v1",
-   "texto": "Turn the woman in image 0 into an original flat vector mascot illustration. Keep her likeness: same face shape, full cheeks, dark eyes, eyebrows, wide warm smile, long straight dark brown hair, warm light tan skin, small earrings, adult in her late thirties, natural full figure. Bold dark navy outlines, two-tone cel shading, clean and highly finished, modern tech brand style. Looking straight at the viewer like a social media creator talking to camera, mouth closed in a friendly smile. Wearing a deep navy zip hoodie with turquoise trim and a turquoise and navy gaming headset with a small microphone, one hand raised explaining. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "texto": "Transform the woman in image 0 into a 3D animated feature film character, high-end stylized 3D render, big expressive eyes, soft subsurface skin, detailed flowing hair strands, warm cinematic lighting, shallow depth of field. Keep her recognizable likeness: the same round face with full cheeks, the same nose, the same dark eyebrows and eyes, the same wide warm smile, long dark brown hair, warm light tan skin, small dangling earrings, an adult woman in her late thirties with a natural full figure. She wears a navy polo shirt with turquoise collar and sleeve bands and a turquoise gaming headset around her neck, one hand raised explaining. Waist-up, facing the camera, talking enthusiastically like a social media creator, mouth slightly open. Background: a cozy computer repair workshop with a desk, monitors, a printer and turquoise neon accents, softly blurred. No text, no letters, no logo. Vertical portrait.",
    "semilla": 3,
+   "ancho": 768,
+   "alto": 1152,
    "referencia": "pruebas/personaje/ref-a.jpg"
   },
   {
    "id": "v2",
-   "texto": "Turn the woman in image 0 into an original flat vector mascot illustration. Keep her likeness: same face shape, full cheeks, dark eyes, eyebrows, wide warm smile, long straight dark brown hair, warm light tan skin, small earrings, adult in her late thirties, natural full figure. Bold dark navy outlines, two-tone cel shading, clean and highly finished, modern tech brand style. Looking straight at the viewer like a social media creator talking to camera, mouth closed in a friendly smile. Wearing a navy polo shirt with turquoise collar and sleeve bands, a turquoise gaming headset resting around her neck, hair loose, one finger pointing up. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
-   "semilla": 8,
+   "texto": "Transform the woman in image 0 into a 3D animated feature film character, high-end stylized 3D render, big expressive eyes, soft subsurface skin, detailed flowing hair strands, warm cinematic lighting, shallow depth of field. Keep her recognizable likeness: the same round face with full cheeks, the same nose, the same dark eyebrows and eyes, the same wide warm smile, long dark brown hair, warm light tan skin, small dangling earrings, an adult woman in her late thirties with a natural full figure. She wears a navy polo shirt with turquoise collar and sleeve bands and a turquoise gaming headset around her neck, one hand raised explaining. Waist-up, facing the camera, talking enthusiastically like a social media creator, mouth slightly open. Background: a cozy computer repair workshop with a desk, monitors, a printer and turquoise neon accents, softly blurred. No text, no letters, no logo. Vertical portrait.",
+   "semilla": 21,
+   "ancho": 768,
+   "alto": 1152,
    "referencia": "pruebas/personaje/ref-a.jpg"
   },
   {
    "id": "v3",
-   "texto": "Turn the woman in image 0 into an original flat vector mascot illustration. Keep her likeness: same face shape, full cheeks, dark eyes, eyebrows, wide warm smile, long straight dark brown hair, warm light tan skin, small earrings, adult in her late thirties, natural full figure. Bold dark navy outlines, two-tone cel shading, clean and highly finished, modern tech brand style. Looking straight at the viewer like a social media creator talking to camera, mouth closed in a friendly smile. Wearing a navy tech jacket with turquoise and amber circuit line details over a white t-shirt, a small headset with microphone, open hand presenting to the side. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
-   "semilla": 12,
+   "texto": "Transform the woman in image 0 into a 3D animated feature film character, high-end stylized 3D render, big expressive eyes, soft subsurface skin, detailed flowing hair strands, warm cinematic lighting, shallow depth of field. Keep her recognizable likeness: the same round face with full cheeks, the same nose, the same dark eyebrows and eyes, the same wide warm smile, long dark brown hair, warm light tan skin, small dangling earrings, an adult woman in her late thirties with a natural full figure. She wears a deep navy zip hoodie with turquoise trim and a turquoise gaming headset with microphone on her head, holding a smartphone. Waist-up, facing the camera, talking enthusiastically like a social media creator, mouth slightly open. Background: a cozy computer repair workshop with a desk, monitors, a printer and turquoise neon accents, softly blurred. No text, no letters, no logo. Vertical portrait.",
+   "semilla": 8,
+   "ancho": 768,
+   "alto": 1152,
    "referencia": "pruebas/personaje/ref-a.jpg"
   },
   {
    "id": "v4",
-   "texto": "Turn the woman in image 0 into an original flat vector mascot illustration. Keep her likeness: same face shape, full cheeks, dark eyes, eyebrows, wide warm smile, long straight dark brown hair, warm light tan skin, small earrings, adult in her late thirties, natural full figure. Bold dark navy outlines, two-tone cel shading, clean and highly finished, modern tech brand style. Looking straight at the viewer like a social media creator talking to camera, mouth closed in a friendly smile. Wearing a deep navy zip hoodie with turquoise trim and a turquoise and navy gaming headset with a small microphone, one hand raised explaining. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "texto": "Transform the woman in image 0 into a 3D animated feature film character, high-end stylized 3D render, big expressive eyes, soft subsurface skin, detailed flowing hair strands, warm cinematic lighting, shallow depth of field. Keep her recognizable likeness: the same round face with full cheeks, the same nose, the same dark eyebrows and eyes, the same wide warm smile, long dark brown hair, warm light tan skin, small dangling earrings, an adult woman in her late thirties with a natural full figure. She wears a navy polo shirt with turquoise collar and sleeve bands and a turquoise gaming headset around her neck, one hand raised explaining. Waist-up, facing the camera, talking enthusiastically like a social media creator, mouth slightly open. Background: a cozy computer repair workshop with a desk, monitors, a printer and turquoise neon accents, softly blurred. No text, no letters, no logo. Vertical portrait.",
    "semilla": 3,
+   "ancho": 768,
+   "alto": 1152,
    "referencia": "pruebas/personaje/ref-b.jpg"
   }
  ]
