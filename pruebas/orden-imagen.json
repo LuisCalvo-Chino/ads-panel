@@ -3,24 +3,24 @@
   {
    "id": "impresora-texto",
    "texto": "Flat vector illustration in the style of a modern esports tech emblem: bold solid shapes, thick clean edges, crisp geometric forms, two-tone cel shading with hard-edged highlights, limited palette of deep teal navy #0A4F70, bright turquoise #00ADC3, white, small accents of amber yellow #FEC815 and red #F12B1B, thin circuit board traces ending in round ring nodes. A home inkjet printer with a sheet of paper coming out. Centered single object, three quarter view, plain pure white background, no text, no letters, no logo, no shadow on the floor. Square 1:1 format.",
-   "semilla": 7
+   "semilla": 8
   },
   {
    "id": "impresora-logo",
    "texto": "Match the colors, line weight and flat vector drawing style of image 0, but draw a completely different object. Flat vector illustration in the style of a modern esports tech emblem: bold solid shapes, thick clean edges, crisp geometric forms, two-tone cel shading with hard-edged highlights, limited palette of deep teal navy #0A4F70, bright turquoise #00ADC3, white, small accents of amber yellow #FEC815 and red #F12B1B, thin circuit board traces ending in round ring nodes. A home inkjet printer with a sheet of paper coming out. Centered single object, three quarter view, plain pure white background, no text, no letters, no logo, no shadow on the floor. Square 1:1 format.",
-   "semilla": 7,
+   "semilla": 8,
    "referencia": "marca/logos/logo-base.png"
   },
   {
    "id": "impresora-sin-hoja",
    "texto": "Match the colors, line weight and flat vector drawing style of image 0, but draw a completely different object. Flat vector illustration in the style of a modern esports tech emblem: bold solid shapes, thick clean edges, crisp geometric forms, two-tone cel shading with hard-edged highlights, limited palette of deep teal navy #0A4F70, bright turquoise #00ADC3, white, small accents of amber yellow #FEC815 and red #F12B1B, thin circuit board traces ending in round ring nodes. A home inkjet printer with an empty output slot, no paper anywhere. Centered single object, three quarter view, plain pure white background, no text, no letters, no logo, no shadow on the floor. Square 1:1 format.",
-   "semilla": 7,
+   "semilla": 8,
    "referencia": "marca/logos/logo-base.png"
   },
   {
    "id": "router-logo",
    "texto": "Match the colors, line weight and flat vector drawing style of image 0, but draw a completely different object. Flat vector illustration in the style of a modern esports tech emblem: bold solid shapes, thick clean edges, crisp geometric forms, two-tone cel shading with hard-edged highlights, limited palette of deep teal navy #0A4F70, bright turquoise #00ADC3, white, small accents of amber yellow #FEC815 and red #F12B1B, thin circuit board traces ending in round ring nodes. A home wifi router with two antennas. Centered single object, three quarter view, plain pure white background, no text, no letters, no logo, no shadow on the floor. Square 1:1 format.",
-   "semilla": 7,
+   "semilla": 8,
    "referencia": "marca/logos/logo-base.png"
   }
  ]
