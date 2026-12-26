@@ -1,19 +1,28 @@
 {
  "imagenes": [
   {
-   "id": "p1",
-   "texto": "Flat vector character illustration, modern friendly mascot for a tech brand, bold dark navy outlines, two-tone cel shading, clean and highly finished, natural warm skin tone. An original fictional adult woman about 27 years old, Latin American, friendly confident smile with mouth closed, looking straight at the viewer like a social media creator talking to camera, long dark wavy hair, turquoise and navy gaming headset with a small microphone, deep navy hoodie with turquoise details, one hand raised explaining. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
-   "semilla": 5
+   "id": "v1",
+   "texto": "Turn the woman in image 0 into an original flat vector mascot illustration. Keep her likeness: same face shape, full cheeks, dark eyes, eyebrows, wide warm smile, long straight dark brown hair, warm light tan skin, small earrings, adult in her late thirties, natural full figure. Bold dark navy outlines, two-tone cel shading, clean and highly finished, modern tech brand style. Looking straight at the viewer like a social media creator talking to camera, mouth closed in a friendly smile. Wearing a deep navy zip hoodie with turquoise trim and a turquoise and navy gaming headset with a small microphone, one hand raised explaining. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "semilla": 3,
+   "referencia": "pruebas/personaje/ref-a.jpg"
   },
   {
-   "id": "p2",
-   "texto": "Flat vector character illustration, modern friendly mascot for a tech brand, bold dark navy outlines, two-tone cel shading, clean and highly finished, natural warm skin tone. An original fictional adult woman about 27 years old, Latin American, friendly confident smile with mouth closed, looking straight at the viewer like a social media creator talking to camera, short curly dark hair, round glasses, bright turquoise t-shirt under a navy open overshirt, pointing up with one finger. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
-   "semilla": 9
+   "id": "v2",
+   "texto": "Turn the woman in image 0 into an original flat vector mascot illustration. Keep her likeness: same face shape, full cheeks, dark eyes, eyebrows, wide warm smile, long straight dark brown hair, warm light tan skin, small earrings, adult in her late thirties, natural full figure. Bold dark navy outlines, two-tone cel shading, clean and highly finished, modern tech brand style. Looking straight at the viewer like a social media creator talking to camera, mouth closed in a friendly smile. Wearing a navy polo shirt with turquoise collar and sleeve bands, a turquoise gaming headset resting around her neck, hair loose, one finger pointing up. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "semilla": 8,
+   "referencia": "pruebas/personaje/ref-a.jpg"
   },
   {
-   "id": "p3",
-   "texto": "Flat vector character illustration, modern friendly mascot for a tech brand, bold dark navy outlines, two-tone cel shading, clean and highly finished, natural warm skin tone. An original fictional adult woman about 27 years old, Latin American, friendly confident smile with mouth closed, looking straight at the viewer like a social media creator talking to camera, high ponytail, navy technician polo shirt with turquoise collar, small wireless earbud, holding a smartphone in one hand and waving with the other. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
-   "semilla": 14
+   "id": "v3",
+   "texto": "Turn the woman in image 0 into an original flat vector mascot illustration. Keep her likeness: same face shape, full cheeks, dark eyes, eyebrows, wide warm smile, long straight dark brown hair, warm light tan skin, small earrings, adult in her late thirties, natural full figure. Bold dark navy outlines, two-tone cel shading, clean and highly finished, modern tech brand style. Looking straight at the viewer like a social media creator talking to camera, mouth closed in a friendly smile. Wearing a navy tech jacket with turquoise and amber circuit line details over a white t-shirt, a small headset with microphone, open hand presenting to the side. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "semilla": 12,
+   "referencia": "pruebas/personaje/ref-a.jpg"
+  },
+  {
+   "id": "v4",
+   "texto": "Turn the woman in image 0 into an original flat vector mascot illustration. Keep her likeness: same face shape, full cheeks, dark eyes, eyebrows, wide warm smile, long straight dark brown hair, warm light tan skin, small earrings, adult in her late thirties, natural full figure. Bold dark navy outlines, two-tone cel shading, clean and highly finished, modern tech brand style. Looking straight at the viewer like a social media creator talking to camera, mouth closed in a friendly smile. Wearing a deep navy zip hoodie with turquoise trim and a turquoise and navy gaming headset with a small microphone, one hand raised explaining. Waist-up, front view, centered, both hands visible, plain pure white background, no text, no letters, no logo. Portrait format.",
+   "semilla": 3,
+   "referencia": "pruebas/personaje/ref-b.jpg"
   }
  ]
 }
