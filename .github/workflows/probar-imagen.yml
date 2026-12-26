@@ -1,0 +1,40 @@
+name: Probar estilo de imagen (solo ramas)
+# Genera las imágenes de pruebas/orden-imagen.json con FLUX en Cloudflare y las deja en la rama privada "muestras". No publica nada.
+on:
+  push:
+    branches: ["claude/**"]
+    paths: ["pruebas/orden-imagen.json"]
+permissions:
+  contents: read
+jobs:
+  imagen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: LuisCalvo-Chino/chino-pc-master-ads
+          ref: main/ChinoPCMasterWebSite
+          token: ${{ secrets.ADS_TOKEN }}
+          path: priv
+      - env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ADS_TOKEN: ${{ secrets.ADS_TOKEN }}
+        run: |
+          mkdir salida
+          python3 - <<'PY'
+          import json, sys
+          sys.path.insert(0, "priv/herramientas")
+          import hacer_fotos as h
+          o = json.load(open("pruebas/orden-imagen.json", encoding="utf-8"))
+          for i in o["imagenes"][:6]:
+              ref = "priv/" + i["referencia"] if i.get("referencia") else None
+              try:
+                  open(f"salida/{i['id']}.jpg", "wb").write(h.pedir(i["texto"], 1024, 1024, i.get("semilla", 1), ref))
+                  print(i["id"], "lista")
+              except Exception as e:
+                  print(i["id"], "falló", type(e).__name__, getattr(e, "code", ""))
+          PY
+          MEDIA_RAMA=muestras bash priv/herramientas/media.sh subir LuisCalvo-Chino/chino-pc-master-ads "$PWD/salida" estilo-logo
