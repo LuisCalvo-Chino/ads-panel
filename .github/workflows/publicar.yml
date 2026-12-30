@@ -59,6 +59,8 @@ jobs:
           [[ "$P" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm|extra)$ ]] || { echo "Publicación inválida: $P"; exit 1; }  # extra: publicación fuera de horario pedida por Chino
           [[ "$PIEZAS" =~ ^(educativo|anuncio)(,(educativo|anuncio))?$ ]] || { echo "Piezas inválidas"; exit 1; }
           [[ "$REDES" =~ ^(facebook|instagram|historia_marca|historia_personal)(,(facebook|instagram|historia_marca|historia_personal))*$ ]] || { echo "Redes inválidas"; exit 1; }
+          # Con la voz apagada por Chino las publicaciones pueden venir sin video: sale solo el banner.
+          if [ "$PIEZAS" = "educativo,anuncio" ] && [ -f priv/control/voz-apagada.txt ] && [ ! -f "priv/cola/$P/educativo/post.json" ]; then PIEZAS=anuncio; fi
           echo "P=$P" >> "$GITHUB_ENV"; echo "PIEZAS=$PIEZAS" >> "$GITHUB_ENV"; echo "REDES=$REDES" >> "$GITHUB_ENV"
           echo "p=$P" >> "$GITHUB_OUTPUT"
       - name: Revisar que se pueda publicar
