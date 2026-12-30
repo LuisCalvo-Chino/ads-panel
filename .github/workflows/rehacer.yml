@@ -37,6 +37,7 @@ jobs:
         run: |
           [[ "$DIA" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}-(am|pm)$ ]] || { echo "Publicación inválida"; exit 1; }
           P=$(jq -r '[("educativo","anuncio") as $k | select(.[$k].estado == "rechazado") | $k] | join(",")' "ads/cola/$DIA/revision.json")
+          [ -d "ads/cola/$DIA/educativo" ] || P=$(echo "$P" | sed 's/educativo,\?//')  # publicación solo con banner (voz apagada)
           [ -n "$P" ] || { echo "No hay piezas rechazadas"; exit 0; }
           # Lo que quedara de un intento anterior no sirve para esta corrección.
           cd ads && MEDIA_RAMA=borradores bash herramientas/media.sh borrar LuisCalvo-Chino/chino-pc-master-ads "$DIA" || true

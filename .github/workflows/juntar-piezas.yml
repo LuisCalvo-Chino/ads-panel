@@ -35,6 +35,10 @@ jobs:
           [ "$MODO" = rehacer ] && bash herramientas/media.sh bajar $PRIV "$PUB" "$D"
           mkdir -p /tmp/b && MEDIA_RAMA=borradores bash herramientas/media.sh bajar $PRIV "$PUB" /tmp/b
           M=$(cat /tmp/b/*/no-entregar.txt 2>/dev/null | head -c 500 || true); { echo "MOTIVO<<FIN"; echo "$M"; echo FIN; } > /tmp/motivo.txt
+          # Voz apagada por Chino (control/voz-apagada.txt): si no hay video ya hecho, sale solo el banner.
+          if [ "$MODO" = crear ] && [ -f control/voz-apagada.txt ] && [ ! -s /tmp/b/educativo/video.mp4 ]; then
+            PIEZAS=anuncio; echo "PIEZAS=anuncio" >> "$GITHUB_ENV"; echo "Voz apagada: solo el banner"
+          fi
           if [ "${{ inputs.bien }}" = true ]; then
             for X in ${PIEZAS//,/ }; do [ -d "/tmp/b/$X" ] || { echo "Falta $X"; exit 1; }; rm -rf "${D:?}/$X"; mkdir -p "$D"; cp -r "/tmp/b/$X" "$D/$X"; done
           fi
